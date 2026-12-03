@@ -1,0 +1,1874 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>赤ペン先生AI - 日本語作文添削スタジオ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: 手書き風フォント(Yomogi, Klee One)とクリーンなゴシック体(Noto Sans JP) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Noto+Sans+JP:wght@400;500;700&family=Yomogi&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background-color: #f4f1ea; /* 和紙・原稿用紙の温かみのある背景 */
+      color: #2c2a29;
+    }
+    .font-akapen {
+      font-family: 'Klee One', 'Yomogi', cursive, sans-serif;
+    }
+    .font-handwriting {
+      font-family: 'Yomogi', 'Klee One', cursive, sans-serif;
+    }
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #ebe6dc;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #c7bfb0;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #a89f8e;
+    }
+    /* キャンバスエリアのチェッカー・方眼風背景 */
+    .canvas-workspace {
+      background-color: #e8e3d9;
+      background-image: radial-gradient(#cbc3b4 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden select-none">
+
+  <!-- ヘッダーナビゲーション -->
+  <header class="bg-white border-b border-stone-200 px-4 py-2.5 flex items-center justify-between shadow-sm z-20 shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-red-600 flex items-center justify-center text-white shadow-sm">
+        <i data-lucide="pen-tool" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-bold text-lg text-stone-800 tracking-tight">赤ペン先生AI</h1>
+          <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200">日本語作文添削スタジオ</span>
+        </div>
+        <p class="text-xs text-stone-500 hidden sm:block">スキャン画像に赤下線と余白添削を自動描画・微調整して返却用画像を作成</p>
+      </div>
+    </div>
+
+    <!-- ヘッダー右側アクションボタン -->
+    <div class="flex items-center gap-2">
+      <!-- サンプル読み込みボタン（ドロップダウン風2種） -->
+      <div class="relative group">
+        <button id="btnSampleMenu" class="flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition">
+          <i data-lucide="file-text" class="w-4 h-4 text-amber-700"></i>
+          <span>サンプル作文を試す</span>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-amber-700"></i>
+        </button>
+        <div id="sampleDropdown" class="hidden absolute right-0 mt-1.5 w-60 bg-white rounded-xl shadow-lg border border-stone-200 py-1.5 z-50">
+          <button onclick="loadSampleEssay('vertical')" class="w-full text-left px-4 py-2.5 text-sm hover:bg-stone-50 flex items-start gap-2.5">
+            <span class="px-1.5 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 rounded mt-0.5">縦書き</span>
+            <div>
+              <div class="font-medium text-stone-800">原稿用紙サンプル（縦）</div>
+              <div class="text-xs text-stone-500">「日本の四季と食べ物」初級〜中級</div>
+            </div>
+          </button>
+          <button onclick="loadSampleEssay('horizontal')" class="w-full text-left px-4 py-2.5 text-sm hover:bg-stone-50 flex items-start gap-2.5 border-t border-stone-100">
+            <span class="px-1.5 py-0.5 text-[10px] font-bold bg-blue-100 text-blue-800 rounded mt-0.5">横書き</span>
+            <div>
+              <div class="font-medium text-stone-800">レポート用紙サンプル（横）</div>
+              <div class="text-xs text-stone-500">「スマホと現代の生活」小論文風</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 画像アップロードボタン -->
+      <label class="cursor-pointer flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 transition">
+        <i data-lucide="upload" class="w-4 h-4"></i>
+        <span class="hidden md:inline">画像を開く</span>
+        <input type="file" id="fileInput" accept="image/*" class="hidden" />
+      </label>
+
+      <!-- ダウンロードボタン -->
+      <div class="flex items-center">
+        <button id="btnDownloadPng" class="flex items-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-bold rounded-l-lg bg-red-600 hover:bg-red-700 text-white shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>PNG保存</span>
+        </button>
+        <button id="btnDownloadJpg" title="印刷用高画質JPEGで保存" class="px-2.5 py-1.5 text-xs sm:text-sm font-bold rounded-r-lg bg-red-700 hover:bg-red-800 text-white border-l border-red-500 shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+          JPG
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインワークスペース -->
+  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- 左側ツール＆設定パネル -->
+    <aside class="w-full lg:w-72 bg-white border-b lg:border-b-0 lg:border-r border-stone-200 flex flex-col shrink-0 z-10 max-h-[42vh] lg:max-h-none overflow-y-auto">
+      
+      <!-- AI自動添削セクション -->
+      <div class="p-4 border-b border-stone-200 bg-gradient-to-b from-red-50/50 to-white">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-red-600"></i>
+            AI自動添削設定
+          </h2>
+        </div>
+
+        <div class="space-y-3">
+          <!-- 書字方向 -->
+          <div>
+            <label class="block text-xs font-medium text-stone-700 mb-1">文章の向き</label>
+            <div class="grid grid-cols-3 gap-1 bg-stone-100 p-1 rounded-lg text-xs">
+              <button type="button" data-dir="auto" class="dir-btn py-1.5 px-2 rounded-md font-medium bg-white text-stone-800 shadow-sm transition">自動判定</button>
+              <button type="button" data-dir="vertical" class="dir-btn py-1.5 px-2 rounded-md font-medium text-stone-600 hover:text-stone-800 transition">縦書き</button>
+              <button type="button" data-dir="horizontal" class="dir-btn py-1.5 px-2 rounded-md font-medium text-stone-600 hover:text-stone-800 transition">横書き</button>
+            </div>
+          </div>
+
+          <!-- 添削レベル -->
+          <div>
+            <label class="block text-xs font-medium text-stone-700 mb-1">添削レベル・指導方針</label>
+            <select id="correctionLevel" class="w-full text-xs rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-stone-800 focus:outline-none focus:ring-2 focus:ring-red-500">
+              <option value="gentle">やさしく丁寧（初級・小学生〜留学生向け）</option>
+              <option value="natural" selected>自然な表現へ（中級・一般作文向け）</option>
+              <option value="academic">厳密・論理的（上級・小論文・入試向け）</option>
+            </select>
+          </div>
+
+          <!-- 余白拡張オプション -->
+          <div class="flex items-center justify-between pt-0.5">
+            <label for="expandMarginToggle" class="text-xs text-stone-700 cursor-pointer flex items-center gap-1.5">
+              <span>赤ペン用の余白を自動確保</span>
+              <span class="text-[10px] text-stone-400" title="画像の周囲に余白を追加し、修正文字が本文に被らないようにします">(推奨)</span>
+            </label>
+            <input type="checkbox" id="expandMarginToggle" checked class="w-4 h-4 accent-red-600 rounded cursor-pointer" />
+          </div>
+
+          <!-- AI添削実行ボタン -->
+          <button id="btnRunAI" disabled class="w-full py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition disabled:opacity-40 disabled:cursor-not-allowed">
+            <i data-lucide="wand-2" class="w-4 h-4"></i>
+            <span>AIで自動添削する</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 手動添削・描画ツールセクション -->
+      <div class="p-4 border-b border-stone-200">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2.5 flex items-center gap-1.5">
+          <i data-lucide="edit-3" class="w-3.5 h-3.5 text-stone-600"></i>
+          赤ペン編集ツール
+        </h2>
+
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <button id="toolSelect" class="tool-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold bg-red-50 text-red-700 border border-red-300 transition">
+            <i data-lucide="mouse-pointer" class="w-3.5 h-3.5"></i>
+            <span>選択・移動</span>
+          </button>
+          <button id="toolAdd" class="tool-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-medium bg-stone-100 text-stone-700 border border-stone-200 hover:bg-stone-200 transition">
+            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+            <span>手動で赤線追加</span>
+          </button>
+        </div>
+
+        <p id="toolHint" class="text-[11px] text-stone-500 bg-stone-50 p-2 rounded-lg border border-stone-200 leading-relaxed">
+          💡 赤下線・修正テキスト・丸ハンドルをドラッグして位置や長さを自由に微調整できます。
+        </p>
+
+        <!-- 選択中アイテムのスタイル調整 -->
+        <div id="selectedItemControls" class="hidden mt-3 pt-3 border-t border-stone-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-red-700">選択中の添削を編集</span>
+            <button id="btnDeleteSelected" class="text-xs text-stone-500 hover:text-red-600 flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-red-50">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>削除</span>
+            </button>
+          </div>
+          
+          <div>
+            <label class="block text-[11px] text-stone-600 mb-1">修正後の日本語（赤ペン文字）</label>
+            <input type="text" id="editCorrectionText" class="w-full text-xs rounded-lg border border-stone-300 px-2.5 py-1.5 font-akapen text-red-700 font-bold focus:outline-none focus:ring-2 focus:ring-red-500" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-stone-600 mb-1">文字サイズ</label>
+              <input type="range" id="editFontSize" min="14" max="42" value="22" class="w-full accent-red-600" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-stone-600 mb-1">下線の種類</label>
+              <select id="editLineStyle" class="w-full text-[11px] rounded border border-stone-300 px-1.5 py-1 bg-white">
+                <option value="solid">実線（直線）</option>
+                <option value="wavy">波線（表現注意）</option>
+                <option value="double">二重線（重要）</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 表示オプション -->
+      <div class="p-4 space-y-2.5 text-xs">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-1">表示スタイル設定</h2>
+        <label class="flex items-center justify-between cursor-pointer">
+          <span class="text-stone-700">引き出し線を表示</span>
+          <input type="checkbox" id="toggleLeaderLines" checked class="w-4 h-4 accent-red-600 rounded" />
+        </label>
+        <label class="flex items-center justify-between cursor-pointer">
+          <span class="text-stone-700">番号バッジを表示 (①, ②...)</span>
+          <input type="checkbox" id="toggleBadges" checked class="w-4 h-4 accent-red-600 rounded" />
+        </label>
+        <label class="flex items-center justify-between cursor-pointer">
+          <span class="text-stone-700">画像下部に総評スタンプを表示</span>
+          <input type="checkbox" id="toggleSummaryStamp" checked class="w-4 h-4 accent-red-600 rounded" />
+        </label>
+        <div class="pt-1">
+          <label class="block text-stone-700 mb-1">赤ペンの濃さ・色味</label>
+          <div class="flex items-center gap-2">
+            <button data-color="#dc2626" class="color-swatch w-6 h-6 rounded-full bg-red-600 ring-2 ring-offset-1 ring-red-600"></button>
+            <button data-color="#e11d48" class="color-swatch w-6 h-6 rounded-full bg-rose-600"></button>
+            <button data-color="#b91c1c" class="color-swatch w-6 h-6 rounded-full bg-red-800"></button>
+            <button data-color="#c2410c" class="color-swatch w-6 h-6 rounded-full bg-orange-700"></button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 中央キャンバスエリア -->
+    <main class="flex-1 relative canvas-workspace flex flex-col overflow-hidden">
+      
+      <!-- ズーム・操作バー（フローティング） -->
+      <div id="canvasToolbar" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-10 bg-white/95 backdrop-blur border border-stone-200 shadow-md rounded-full px-3 py-1 flex items-center gap-2 text-xs">
+        <button id="btnZoomOut" class="p-1 hover:bg-stone-100 rounded-full text-stone-600" title="縮小">
+          <i data-lucide="zoom-out" class="w-4 h-4"></i>
+        </button>
+        <span id="zoomLabel" class="font-mono font-medium text-stone-700 w-12 text-center">100%</span>
+        <button id="btnZoomIn" class="p-1 hover:bg-stone-100 rounded-full text-stone-600" title="拡大">
+          <i data-lucide="zoom-in" class="w-4 h-4"></i>
+        </button>
+        <div class="w-px h-4 bg-stone-200"></div>
+        <button id="btnZoomFit" class="px-2 py-0.5 hover:bg-stone-100 rounded-full text-stone-700 font-medium">画面に合わせる</button>
+        <div class="w-px h-4 bg-stone-200"></div>
+        <span id="detectedDirBadge" class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 font-medium">未解析</span>
+      </div>
+
+      <!-- 初期ドロップゾーン（画像未読み込み時） -->
+      <div id="dropZone" class="flex-1 m-4 sm:m-8 border-2 border-dashed border-stone-300 hover:border-red-400 bg-white/80 rounded-2xl flex flex-col items-center justify-center p-6 text-center transition cursor-pointer">
+        <div class="w-16 h-16 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mb-4 shadow-inner">
+          <i data-lucide="scan-line" class="w-8 h-8"></i>
+        </div>
+        <h3 class="text-lg font-bold text-stone-800 mb-1">作文のスキャン画像・写真をここにドロップ</h3>
+        <p class="text-sm text-stone-500 max-w-md mb-6">
+          縦書き原稿用紙・横書きレポート・ノートの手書き写真に対応。<br>
+          クリックしてファイルを選択するか、サンプル作文で今すぐ体験できます。
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button type="button" onclick="document.getElementById('fileInput').click()" class="px-4 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-sm font-medium flex items-center gap-2 shadow-sm transition">
+            <i data-lucide="image" class="w-4 h-4"></i>
+            <span>パソコン・スマホから画像を選択</span>
+          </button>
+          <button type="button" onclick="loadSampleEssay('vertical')" class="px-4 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-sm font-bold flex items-center gap-2 border border-amber-300 transition">
+            <i data-lucide="file-check-2" class="w-4 h-4 text-amber-700"></i>
+            <span>サンプル作文を読み込む（縦書き）</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- スクロール可能なキャンバスコンテナ -->
+      <div id="canvasScrollContainer" class="hidden flex-1 overflow-auto flex items-center justify-center p-6 sm:p-10">
+        <div id="canvasWrapper" class="relative shadow-2xl bg-white rounded-sm transition-transform duration-75 origin-center">
+          <canvas id="mainCanvas" class="block cursor-default"></canvas>
+        </div>
+      </div>
+
+      <!-- ローディングオーバーレイ -->
+      <div id="loadingOverlay" class="hidden absolute inset-0 bg-stone-900/50 backdrop-blur-xs z-30 flex flex-col items-center justify-center text-white p-4">
+        <div class="bg-white text-stone-800 rounded-2xl p-6 max-w-sm w-full shadow-2xl text-center">
+          <div class="w-12 h-12 border-4 border-red-200 border-t-red-600 rounded-full animate-spin mx-auto mb-4"></div>
+          <h4 class="font-bold text-base mb-1" id="loadingTitle">赤ペン先生が作文を読んでいます...</h4>
+          <p class="text-xs text-stone-500 leading-relaxed" id="loadingSubtitle">
+            文字の向きや行の位置を解析し、誤字脱字・助詞・自然な日本語表現をチェックしています。
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <!-- 右側：添削リスト＆総評サイドバー -->
+    <aside class="w-full lg:w-80 xl:w-96 bg-white border-t lg:border-t-0 lg:border-l border-stone-200 flex flex-col shrink-0 z-10 max-h-[45vh] lg:max-h-none">
+      
+      <!-- タブ切替ヘッダー -->
+      <div class="flex border-b border-stone-200 bg-stone-50 shrink-0">
+        <button id="tabListBtn" class="flex-1 py-2.5 px-3 text-xs font-bold text-red-700 border-b-2 border-red-600 bg-white flex items-center justify-center gap-1.5">
+          <i data-lucide="list-checks" class="w-4 h-4"></i>
+          <span>添削箇所一覧</span>
+          <span id="correctionCountBadge" class="px-1.5 py-0.2 rounded-full bg-red-100 text-red-700 text-[11px]">0</span>
+        </button>
+        <button id="tabSummaryBtn" class="flex-1 py-2.5 px-3 text-xs font-medium text-stone-600 hover:text-stone-800 flex items-center justify-center gap-1.5">
+          <i data-lucide="message-square-heart" class="w-4 h-4"></i>
+          <span>先生からの総評</span>
+        </button>
+      </div>
+
+      <!-- パネル1：添削箇所一覧 -->
+      <div id="panelCorrectionList" class="flex-1 overflow-y-auto p-3 space-y-2.5">
+        <div id="emptyListPlaceholder" class="text-center py-12 px-4 text-stone-400">
+          <i data-lucide="clipboard-list" class="w-10 h-10 mx-auto mb-2 opacity-40"></i>
+          <p class="text-xs font-medium text-stone-500">まだ添削データがありません</p>
+          <p class="text-[11px] mt-1">画像を読み込んで「AIで自動添削する」を押すか、左のツールから手動で赤線を追加してください。</p>
+        </div>
+        <!-- 動的にカードが挿入される -->
+      </div>
+
+      <!-- パネル2：先生からの総評＆評価 -->
+      <div id="panelSummary" class="hidden flex-1 overflow-y-auto p-4 space-y-4">
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold text-stone-700">評価ランク・はなまるスタンプ</label>
+            <select id="gradeStampSelect" class="text-xs rounded-lg border border-stone-300 px-2 py-1 bg-white font-bold text-red-600">
+              <option value="たいへんよくできました！💮">たいへんよくできました！💮</option>
+              <option value="よくがんばりました！🌸">よくがんばりました！🌸</option>
+              <option value="素晴らしい視点です！✨">素晴らしい視点です！✨</option>
+              <option value="丁寧な文章です！◎">丁寧な文章です！◎</option>
+              <option value="none">スタンプなし</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1.5">先生からの総評コメント（画像下部にも描画）</label>
+          <textarea id="overallSummaryInput" rows="6" placeholder="ここに作文全体への励ましや改善ポイントを入力します（AI添削時に自動生成されます）..." class="w-full text-xs rounded-xl border border-stone-300 p-3 font-akapen text-red-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-red-500 bg-red-50/30"></textarea>
+          <p class="text-[11px] text-stone-400 mt-1">※ 編集内容はリアルタイムで画像下部の赤ペン総評枠に反映されます。</p>
+        </div>
+
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+          <h4 class="text-xs font-bold text-amber-900 mb-1 flex items-center gap-1.5">
+            <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-amber-600"></i>
+            <span>返却時のアドバイス</span>
+          </h4>
+          <p class="text-[11px] text-amber-800 leading-relaxed">
+            修正箇所が多い場合は、右側の「添削箇所一覧」の目のアイコンから一部の指摘を非表示にすると、学習者が混乱せず復習しやすくなります。
+          </p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- トースト通知コンテナ -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. アプリケーション状態管理
+    // =========================================================================
+    const state = {
+      sourceImage: null,       // 元のHTMLImageElement
+      writingDirection: 'auto',// 'auto' | 'vertical' | 'horizontal'
+      resolvedDirection: 'vertical', // AI判定または指定後の実際の向き
+      expandMargin: true,      // 余白拡張フラグ
+      marginPadding: { top: 60, right: 180, bottom: 160, left: 180 },
+      baseOffset: { x: 0, y: 0 }, // 拡張キャンバス内での元画像の開始座標
+      
+      // 添削アイテムの配列
+      // 各要素: { id, index, original, correction, reason, category, visible, fontSize, lineStyle, lineStart:{x,y}, lineEnd:{x,y}, textPos:{x,y}, textBox:{w,h} }
+      corrections: [],
+      selectedId: null,
+      hoveredId: null,
+
+      // 総評データ
+      overallSummary: '',
+      gradeStamp: 'たいへんよくできました！💮',
+
+      // 表示オプション
+      showLeaderLines: true,
+      showBadges: true,
+      showSummaryStamp: true,
+      penColor: '#dc2626',
+
+      // ツール＆キャンバス操作状態
+      activeTool: 'select',    // 'select' | 'add'
+      zoom: 1.0,
+      dragState: null,         // { type: 'lineStart'|'lineEnd'|'lineWhole'|'text'|'newLine', itemId, startMouse:{x,y}, origStart, origEnd, origTextPos }
+    };
+
+    // DOM要素の参照
+    const mainCanvas = document.getElementById('mainCanvas');
+    const ctx = mainCanvas.getContext('2d');
+    const dropZone = document.getElementById('dropZone');
+    const canvasScrollContainer = document.getElementById('canvasScrollContainer');
+    const canvasToolbar = document.getElementById('canvasToolbar');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+
+    // =========================================================================
+    // 2. 初期化とイベントリスナー設定
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      setupEventListeners();
+    });
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-stone-800 text-white',
+        success: 'bg-emerald-700 text-white',
+        error: 'bg-red-700 text-white',
+        warning: 'bg-amber-600 text-white'
+      };
+      toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    function setupEventListeners() {
+      // サンプルメニュー開閉
+      const btnSampleMenu = document.getElementById('btnSampleMenu');
+      const sampleDropdown = document.getElementById('sampleDropdown');
+      btnSampleMenu.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sampleDropdown.classList.toggle('hidden');
+      });
+      document.addEventListener('click', () => sampleDropdown.classList.add('hidden'));
+
+      // ファイルアップロード & ドラッグ＆ドロップ
+      const fileInput = document.getElementById('fileInput');
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleImageFile(e.target.files[0]);
+        }
+      });
+
+      dropZone.addEventListener('click', () => fileInput.click());
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('border-red-500', 'bg-red-50/40');
+      });
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('border-red-500', 'bg-red-50/40');
+      });
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-red-500', 'bg-red-50/40');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleImageFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      // 文章の向き切り替えボタン
+      document.querySelectorAll('.dir-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.dir-btn').forEach(b => {
+            b.classList.remove('bg-white', 'text-stone-800', 'shadow-sm');
+            b.classList.add('text-stone-600');
+          });
+          btn.classList.add('bg-white', 'text-stone-800', 'shadow-sm');
+          btn.classList.remove('text-stone-600');
+          state.writingDirection = btn.dataset.dir;
+        });
+      });
+
+      // 余白自動確保トグル
+      document.getElementById('expandMarginToggle').addEventListener('change', (e) => {
+        const oldExpand = state.expandMargin;
+        state.expandMargin = e.target.checked;
+        if (state.sourceImage) {
+          recalculateLayoutAndShiftItems(oldExpand, state.expandMargin);
+          renderCanvas();
+        }
+      });
+
+      // AI自動添削実行ボタン
+      document.getElementById('btnRunAI').addEventListener('click', runAICorrection);
+
+      // ツール切り替え（選択・移動 vs 手動追加）
+      document.getElementById('toolSelect').addEventListener('click', () => setActiveTool('select'));
+      document.getElementById('toolAdd').addEventListener('click', () => setActiveTool('add'));
+
+      // 選択アイテムのプロパティ編集
+      document.getElementById('editCorrectionText').addEventListener('input', (e) => {
+        const item = getSelectedItem();
+        if (item) {
+          item.correction = e.target.value;
+          renderCanvas();
+          renderCorrectionList();
+        }
+      });
+
+      document.getElementById('editFontSize').addEventListener('input', (e) => {
+        const item = getSelectedItem();
+        if (item) {
+          item.fontSize = parseInt(e.target.value, 10);
+          renderCanvas();
+        }
+      });
+
+      document.getElementById('editLineStyle').addEventListener('change', (e) => {
+        const item = getSelectedItem();
+        if (item) {
+          item.lineStyle = e.target.value;
+          renderCanvas();
+        }
+      });
+
+      document.getElementById('btnDeleteSelected').addEventListener('click', () => {
+        if (state.selectedId) {
+          deleteCorrectionItem(state.selectedId);
+        }
+      });
+
+      // 表示オプション
+      document.getElementById('toggleLeaderLines').addEventListener('change', (e) => {
+        state.showLeaderLines = e.target.checked;
+        renderCanvas();
+      });
+      document.getElementById('toggleBadges').addEventListener('change', (e) => {
+        state.showBadges = e.target.checked;
+        renderCanvas();
+      });
+      document.getElementById('toggleSummaryStamp').addEventListener('change', (e) => {
+        state.showSummaryStamp = e.target.checked;
+        if (state.sourceImage) {
+          setupCanvasDimensions();
+          renderCanvas();
+        }
+      });
+
+      // ペンの色切り替え
+      document.querySelectorAll('.color-swatch').forEach(swatch => {
+        swatch.addEventListener('click', () => {
+          document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('ring-2', 'ring-offset-1', 'ring-red-600'));
+          swatch.classList.add('ring-2', 'ring-offset-1', 'ring-red-600');
+          state.penColor = swatch.dataset.color;
+          renderCanvas();
+        });
+      });
+
+      // ズーム操作
+      document.getElementById('btnZoomIn').addEventListener('click', () => setZoom(state.zoom + 0.15));
+      document.getElementById('btnZoomOut').addEventListener('click', () => setZoom(state.zoom - 0.15));
+      document.getElementById('btnZoomFit').addEventListener('click', fitCanvasToScreen);
+
+      // 右サイドバータブ切り替え
+      const tabListBtn = document.getElementById('tabListBtn');
+      const tabSummaryBtn = document.getElementById('tabSummaryBtn');
+      const panelList = document.getElementById('panelCorrectionList');
+      const panelSummary = document.getElementById('panelSummary');
+
+      tabListBtn.addEventListener('click', () => {
+        tabListBtn.classList.add('text-red-700', 'border-b-2', 'border-red-600', 'bg-white', 'font-bold');
+        tabListBtn.classList.remove('text-stone-600', 'font-medium');
+        tabSummaryBtn.classList.remove('text-red-700', 'border-b-2', 'border-red-600', 'bg-white', 'font-bold');
+        tabSummaryBtn.classList.add('text-stone-600', 'font-medium');
+        panelList.classList.remove('hidden');
+        panelSummary.classList.add('hidden');
+      });
+
+      tabSummaryBtn.addEventListener('click', () => {
+        tabSummaryBtn.classList.add('text-red-700', 'border-b-2', 'border-red-600', 'bg-white', 'font-bold');
+        tabSummaryBtn.classList.remove('text-stone-600', 'font-medium');
+        tabListBtn.classList.remove('text-red-700', 'border-b-2', 'border-red-600', 'bg-white', 'font-bold');
+        tabListBtn.classList.add('text-stone-600', 'font-medium');
+        panelSummary.classList.remove('hidden');
+        panelList.classList.add('hidden');
+      });
+
+      // 総評＆スタンプ変更
+      document.getElementById('overallSummaryInput').addEventListener('input', (e) => {
+        state.overallSummary = e.target.value;
+        if (state.sourceImage) {
+          setupCanvasDimensions();
+          renderCanvas();
+        }
+      });
+
+      document.getElementById('gradeStampSelect').addEventListener('change', (e) => {
+        state.gradeStamp = e.target.value;
+        if (state.sourceImage) {
+          renderCanvas();
+        }
+      });
+
+      // ダウンロードボタン
+      document.getElementById('btnDownloadPng').addEventListener('click', () => downloadAnnotatedImage('png'));
+      document.getElementById('btnDownloadJpg').addEventListener('click', () => downloadAnnotatedImage('jpeg'));
+
+      // キャンバスマウス・タッチインタラクション
+      setupCanvasInteractions();
+    }
+
+    function setActiveTool(tool) {
+      state.activeTool = tool;
+      const btnSelect = document.getElementById('toolSelect');
+      const btnAdd = document.getElementById('toolAdd');
+      const hint = document.getElementById('toolHint');
+
+      if (tool === 'select') {
+        btnSelect.className = 'tool-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold bg-red-50 text-red-700 border border-red-300 transition';
+        btnAdd.className = 'tool-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-medium bg-stone-100 text-stone-700 border border-stone-200 hover:bg-stone-200 transition';
+        hint.textContent = '💡 赤下線・修正テキスト・丸ハンドルをドラッグして位置や長さを自由に微調整できます。';
+        mainCanvas.style.cursor = 'default';
+      } else {
+        btnAdd.className = 'tool-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold bg-red-50 text-red-700 border border-red-300 transition';
+        btnSelect.className = 'tool-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-medium bg-stone-100 text-stone-700 border border-stone-200 hover:bg-stone-200 transition';
+        hint.textContent = '✏️ 作文の修正したい文字に沿ってドラッグすると、新しい赤下線と修正コメントを作成できます。';
+        mainCanvas.style.cursor = 'crosshair';
+      }
+    }
+
+    // =========================================================================
+    // 3. サンプル作文生成＆画像読み込み機能
+    // =========================================================================
+    function handleImageFile(file) {
+      if (!file.type.startsWith('image/')) {
+        showToast('画像ファイル（PNG, JPEGなど）を選択してください。', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        loadImageFromDataUrl(e.target.result);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function loadImageFromDataUrl(dataUrl, autoPreset = null) {
+      const img = new Image();
+      img.onload = () => {
+        state.sourceImage = img;
+        state.corrections = [];
+        state.selectedId = null;
+        state.overallSummary = '';
+        document.getElementById('overallSummaryInput').value = '';
+        updateSelectedControls();
+
+        // UI表示切替
+        dropZone.classList.add('hidden');
+        canvasScrollContainer.classList.remove('hidden');
+        canvasToolbar.classList.remove('hidden');
+        document.getElementById('btnRunAI').disabled = false;
+        document.getElementById('btnDownloadPng').disabled = false;
+        document.getElementById('btnDownloadJpg').disabled = false;
+
+        setupCanvasDimensions();
+        renderCanvas();
+        renderCorrectionList();
+        fitCanvasToScreen();
+
+        if (autoPreset) {
+          showToast('サンプル作文を読み込みました。「AIで自動添削する」を押してください！', 'success');
+        } else {
+          showToast('作文画像を読み込みました。「AIで自動添削する」を実行できます。', 'success');
+        }
+      };
+      img.src = dataUrl;
+    }
+
+    // プログラムでリアルな原稿用紙・レポート用紙のサンプル画像を生成
+    function loadSampleEssay(type) {
+      document.getElementById('sampleDropdown').classList.add('hidden');
+      const offCanvas = document.createElement('canvas');
+      const octx = offCanvas.getContext('2d');
+
+      if (type === 'vertical') {
+        // 縦書き原稿用紙風（10行×16マス）
+        const cols = 10;
+        const rows = 16;
+        const cellSize = 46;
+        const padX = 50;
+        const padY = 55;
+        offCanvas.width = cols * cellSize + padX * 2;
+        offCanvas.height = rows * cellSize + padY * 2;
+
+        // 紙の背景（少しスキャン風の紙質感）
+        octx.fillStyle = '#fcfaf4';
+        octx.fillRect(0, 0, offCanvas.width, offCanvas.height);
+
+        // 外枠とマス目（原稿用紙の緑〜茶系の罫線）
+        octx.strokeStyle = '#6b8e78';
+        octx.lineWidth = 2;
+        octx.strokeRect(padX, padY, cols * cellSize, rows * cellSize);
+
+        octx.lineWidth = 1;
+        for (let c = 1; c < cols; c++) {
+          const x = padX + c * cellSize;
+          octx.beginPath();
+          octx.moveTo(x, padY);
+          octx.lineTo(x, padY + rows * cellSize);
+          octx.stroke();
+        }
+        for (let r = 1; r < rows; r++) {
+          const y = padY + r * cellSize;
+          octx.beginPath();
+          octx.moveTo(padX, y);
+          octx.lineTo(padX + cols * cellSize, y);
+          octx.stroke();
+        }
+
+        // 意図的な誤字・不自然な表現を含む日本語作文（右から左の列へ）
+        // 1列目(右端): 題名
+        // 2列目: 氏名
+        // 3列目以降: 本文
+        const lines = [
+          "　　日本の四季と食べ物",
+          "　　　　　　二年一組　山田花子",
+          "　日本には春、夏、秋、冬の四つの",
+          "きせつがあります。私はその中で秋が",
+          "一番すきです。なぜなら、おいしい食",
+          "べ物がたくさんあるからです。",
+          "　きのう、家族といっしょに近くの公",
+          "園へいきました。もみじがとてもきれ",
+          "いだったし、天気もよかったです。そ",
+          "のあと、みんなでおべんとうを食べま"
+        ];
+
+        // 故意に添削ポイントを作るため差し替え:
+        // 4列目: 「一番すきです」→漢字推奨「好きです」
+        // 5列目: 「おいしい食べ物がたくさんあるからです。」→「たくさんありますからです。」（文法ミス）
+        // 7列目: 「公園へいきました。もみじがとてもきれいだったし、」→「きれいだったし、」（話し言葉・不完全並列）
+        // 9列目: 「おべんとうを食べました。」→最終列に収める
+        const essayCols = [
+          "　　日本の四季と食べ物",
+          "　　　　　　二年一組　山田花子",
+          "　日本には春、夏、秋、冬の四つの",
+          "季節があります。私はその中で秋が",
+          "一番すきです。なぜなら、おいしい",
+          "食べ物がたくさんありますからです。",
+          "　きのう、家族といっしょに近くの",
+          "公園へ行きました。もみじがとても",
+          "きれいだったし、天気もよかった。",
+          "みんなでお弁当を食べて楽しかた。"
+        ];
+
+        octx.fillStyle = '#262626';
+        octx.font = '26px "Klee One", serif';
+        octx.textAlign = 'center';
+        octx.textBaseline = 'middle';
+
+        essayCols.forEach((lineText, colIdxFromRight) => {
+          const colIdx = cols - 1 - colIdxFromRight;
+          const cx = padX + colIdx * cellSize + cellSize / 2;
+          const chars = Array.from(lineText);
+          chars.forEach((ch, rowIdx) => {
+            if (rowIdx >= rows) return;
+            const cy = padY + rowIdx * cellSize + cellSize / 2;
+            if (ch === '、' || ch === '。') {
+              octx.fillText(ch, cx + cellSize * 0.25, cy - cellSize * 0.25);
+            } else if (ch === 'ー') {
+              octx.save();
+              octx.translate(cx, cy);
+              octx.rotate(Math.PI / 2);
+              octx.fillText(ch, 0, 0);
+              octx.restore();
+            } else if (ch !== '　' && ch !== ' ') {
+              octx.fillText(ch, cx, cy);
+            }
+          });
+        });
+
+        // 向き設定を自動または縦に
+        state.resolvedDirection = 'vertical';
+        loadImageFromDataUrl(offCanvas.toDataURL('image/png'), 'vertical');
+
+      } else {
+        // 横書きレポート用紙風
+        offCanvas.width = 760;
+        offCanvas.height = 960;
+
+        octx.fillStyle = '#fdfdfb';
+        octx.fillRect(0, 0, offCanvas.width, offCanvas.height);
+
+        // 上部ヘッダー線
+        octx.strokeStyle = '#94a3b8';
+        octx.lineWidth = 2;
+        octx.beginPath();
+        octx.moveTo(60, 110);
+        octx.lineTo(700, 110);
+        octx.stroke();
+
+        // 横罫線
+        const startY = 175;
+        const lineHeight = 52;
+        octx.strokeStyle = '#cbd5e1';
+        octx.lineWidth = 1;
+        for (let i = 0; i < 14; i++) {
+          const y = startY + i * lineHeight;
+          octx.beginPath();
+          octx.moveTo(60, y);
+          octx.lineTo(700, y);
+          octx.stroke();
+        }
+
+        // タイトルと氏名
+        octx.fillStyle = '#1e293b';
+        octx.font = 'bold 26px "Klee One", sans-serif';
+        octx.fillText('題名：スマートフォンと私たちの生活', 65, 95);
+        octx.font = '18px "Klee One", sans-serif';
+        octx.fillText('氏名：鈴木 健太', 540, 95);
+
+        // 横書き本文（意図的な誤りを含む）
+        const horizontalLines = [
+          "　現在、多くの人がスマートフォンを持っています。",
+          "とても便利な道具ですが、使いすぎに注意が必要だ。",
+          "　まず、夜遅くまで画面を見ていると、ねむれなく",
+          "なることがあります。私もよく動画を見てしまって、",
+          "次の日の朝に起きるのがつらい時があります。",
+          "　次に、歩きスマホはとても危ないです。まわりを",
+          "見ないで歩くと、人とぶつかるかのうせいが高い。",
+          "　したがって、私たちは自分でルールを決めて、",
+          "スマートフォンを正しく使うべきだと思います。",
+          "たとえば、夜十時以降は使わないようにする事です。"
+        ];
+
+        octx.font = '23px "Klee One", sans-serif';
+        octx.fillStyle = '#27272a';
+        horizontalLines.forEach((text, idx) => {
+          const y = startY + idx * lineHeight - 10;
+          octx.fillText(text, 70, y);
+        });
+
+        state.resolvedDirection = 'horizontal';
+        loadImageFromDataUrl(offCanvas.toDataURL('image/png'), 'horizontal');
+      }
+    }
+
+    // =========================================================================
+    // 4. キャンバス寸法計算・レイアウト管理
+    // =========================================================================
+    function setupCanvasDimensions() {
+      if (!state.sourceImage) return;
+      const imgW = state.sourceImage.width;
+      const imgH = state.sourceImage.height;
+
+      // 余白拡張の計算（画像のサイズに比例した見やすい余白）
+      const sideMargin = state.expandMargin ? Math.max(170, Math.round(imgW * 0.24)) : 0;
+      const topMargin = state.expandMargin ? Math.max(50, Math.round(imgH * 0.06)) : 0;
+      
+      // 下部総評枠用の高さ
+      const hasSummary = state.showSummaryStamp && (state.overallSummary.trim().length > 0 || state.gradeStamp !== 'none');
+      const bottomMargin = hasSummary ? 180 : (state.expandMargin ? 60 : 0);
+
+      state.marginPadding = {
+        top: topMargin,
+        right: sideMargin,
+        bottom: bottomMargin,
+        left: sideMargin
+      };
+
+      state.baseOffset = {
+        x: state.marginPadding.left,
+        y: state.marginPadding.top
+      };
+
+      mainCanvas.width = imgW + state.marginPadding.left + state.marginPadding.right;
+      mainCanvas.height = imgH + state.marginPadding.top + state.marginPadding.bottom;
+    }
+
+    function recalculateLayoutAndShiftItems(wasExpanded, isExpanded) {
+      if (!state.sourceImage) return;
+      const oldOffsetX = state.baseOffset.x;
+      const oldOffsetY = state.baseOffset.y;
+
+      setupCanvasDimensions();
+
+      const dx = state.baseOffset.x - oldOffsetX;
+      const dy = state.baseOffset.y - oldOffsetY;
+
+      state.corrections.forEach(item => {
+        item.lineStart.x += dx;
+        item.lineStart.y += dy;
+        item.lineEnd.x += dx;
+        item.lineEnd.y += dy;
+        item.textPos.x += dx;
+        item.textPos.y += dy;
+      });
+    }
+
+    function setZoom(newZoom) {
+      state.zoom = Math.max(0.25, Math.min(2.5, newZoom));
+      const wrapper = document.getElementById('canvasWrapper');
+      wrapper.style.width = `${mainCanvas.width * state.zoom}px`;
+      wrapper.style.height = `${mainCanvas.height * state.zoom}px`;
+      mainCanvas.style.width = '100%';
+      mainCanvas.style.height = '100%';
+      document.getElementById('zoomLabel').textContent = `${Math.round(state.zoom * 100)}%`;
+    }
+
+    function fitCanvasToScreen() {
+      if (!state.sourceImage) return;
+      const containerW = canvasScrollContainer.clientWidth - 64;
+      const containerH = canvasScrollContainer.clientHeight - 64;
+      if (containerW <= 0 || containerH <= 0) return;
+      const scaleW = containerW / mainCanvas.width;
+      const scaleH = containerH / mainCanvas.height;
+      setZoom(Math.min(1.0, Math.min(scaleW, scaleH)));
+    }
+
+    // =========================================================================
+    // 5. Gemini API 連携（日本語作文のマルチモーダル添削）
+    // =========================================================================
+    async function runAICorrection() {
+      if (!state.sourceImage) return;
+
+      const btnRunAI = document.getElementById('btnRunAI');
+      btnRunAI.disabled = true;
+      loadingOverlay.classList.remove('hidden');
+
+      try {
+        // 元画像をBase64 PNGとして抽出
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = state.sourceImage.width;
+        tempCanvas.height = state.sourceImage.height;
+        const tctx = tempCanvas.getContext('2d');
+        tctx.drawImage(state.sourceImage, 0, 0);
+        const base64Data = tempCanvas.toDataURL('image/png').split(',')[1];
+
+        const level = document.getElementById('correctionLevel').value;
+        const dirSetting = state.writingDirection;
+
+        const levelInstruction = {
+          gentle: '初級学習者・小学生向けに、明らかな誤字・脱字・基本助詞の誤りを中心に、やさしく励ますトーンで添削してください。',
+          natural: '一般的な日本語作文として、誤字脱字・文法ミス・不自然な言い回し・話し言葉（〜だし、〜とか）を自然な書き言葉に直してください。',
+          academic: '小論文・入試レベルとして、文体の統一（だ・である調とです・ます調の混在）、論理のつながり、語彙の的確さを厳密に添削してください。'
+        }[level];
+
+        const dirInstruction = dirSetting === 'auto'
+          ? 'まず画像内の文章が「vertical（縦書き）」か「horizontal（横書き）」かを正確に判定してください。'
+          : `この文章は「${dirSetting}」として解析してください。`;
+
+        const prompt = `あなたは経験豊富な日本の国語教師（赤ペン先生）です。
+アップロードされた学生の作文画像を読み取り、修正や改善が必要な箇所を特定して添削してください。
+
+【指導方針】
+${levelInstruction}
+${dirInstruction}
+
+【座標指定の厳密なルール】
+- 各修正箇所について、画像全体に対する正規化座標 [ymin, xmin, ymax, xmax] （0〜1000の整数）で、修正対象の文字（または文節）を正確に囲むバウンディングボックスを出力してください。
+- 縦書き（vertical）の場合、1つの修正箇所は同一列内の連続した文字列（1〜8文字程度）にしてください。列をまたがないでください。
+- 横書き（horizontal）の場合、1つの修正箇所は同一行内の連続した文字列にしてください。行をまたがないでください。
+- 修正箇所は重要な順に最大8箇所まで抽出してください。
+- 修正後の日本語（correction）は、そのまま赤ペンで余白に書き込める簡潔な表現（例：「〜なります。」「好き」「眠れなく」など）にしてください。`;
+
+        const payload = {
+          contents: [
+            {
+              role: "user",
+              parts: [
+                { text: prompt },
+                {
+                  inlineData: {
+                    mimeType: "image/png",
+                    data: base64Data
+                  }
+                }
+              ]
+            }
+          ],
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                writingDirection: {
+                  type: "STRING",
+                  description: "vertical または horizontal"
+                },
+                overallSummary: {
+                  type: "STRING",
+                  description: "作文全体に対する先生からの温かい総評コメント（80〜140文字程度）"
+                },
+                suggestedStamp: {
+                  type: "STRING",
+                  description: "評価スタンプ文言（例：たいへんよくできました！💮）"
+                },
+                corrections: {
+                  type: "ARRAY",
+                  items: {
+                    type: "OBJECT",
+                    properties: {
+                      original: { type: "STRING", description: "画像内の元の誤った・不自然な文字列" },
+                      correction: { type: "STRING", description: "赤ペンで余白に書く修正後の日本語" },
+                      reason: { type: "STRING", description: "なぜ修正が必要かの分かりやすい説明" },
+                      category: { type: "STRING", description: "誤字脱字 / 助詞・文法 / 表現・文体 / 漢字推奨 のいずれか" },
+                      box_2d: {
+                        type: "ARRAY",
+                        items: { type: "INTEGER" },
+                        description: "[ymin, xmin, ymax, xmax] (0〜1000の正規化座標)"
+                      }
+                    },
+                    required: ["original", "correction", "reason", "category", "box_2d"]
+                  }
+                }
+              },
+              required: ["writingDirection", "overallSummary", "corrections"]
+            }
+          }
+        };
+
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        // 指数バックオフ付きリトライ呼び出し
+        const resultData = await fetchWithExponentialBackoff(apiUrl, payload);
+        const textResponse = resultData?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+        if (!textResponse) {
+          throw new Error("AIからの応答が空でした。");
+        }
+
+        const parsed = JSON.parse(textResponse);
+        applyAICorrectionResult(parsed);
+        showToast(`${state.corrections.length}箇所の添削を赤ペンで描画しました！`, 'success');
+
+      } catch (err) {
+        console.error(err);
+        showToast('AI添削中にエラーが発生しました。もう一度お試しください。', 'error');
+      } finally {
+        loadingOverlay.classList.add('hidden');
+        btnRunAI.disabled = false;
+      }
+    }
+
+    async function fetchWithExponentialBackoff(url, payload, maxRetries = 4) {
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          return await response.json();
+        } catch (error) {
+          if (attempt === maxRetries) throw error;
+          await new Promise(resolve => setTimeout(resolve, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    // AIのJSON結果をキャンバス上の赤下線＆余白コメント座標に変換・配置
+    function applyAICorrectionResult(data) {
+      const isVertical = (state.writingDirection === 'auto')
+        ? (data.writingDirection === 'vertical')
+        : (state.writingDirection === 'vertical');
+
+      state.resolvedDirection = isVertical ? 'vertical' : 'horizontal';
+      document.getElementById('detectedDirBadge').textContent = isVertical ? '縦書きモード' : '横書きモード';
+
+      state.overallSummary = data.overallSummary || '';
+      document.getElementById('overallSummaryInput').value = state.overallSummary;
+
+      if (data.suggestedStamp) {
+        const selectEl = document.getElementById('gradeStampSelect');
+        const options = Array.from(selectEl.options).map(o => o.value);
+        if (options.includes(data.suggestedStamp)) {
+          selectEl.value = data.suggestedStamp;
+          state.gradeStamp = data.suggestedStamp;
+        }
+      }
+
+      setupCanvasDimensions();
+
+      const imgW = state.sourceImage.width;
+      const imgH = state.sourceImage.height;
+      const offX = state.baseOffset.x;
+      const offY = state.baseOffset.y;
+
+      const rawItems = data.corrections || [];
+      const builtItems = rawItems.map((c, idx) => {
+        const [ymin, xmin, ymax, xmax] = c.box_2d || [100, 100, 200, 200];
+        const left = offX + (xmin / 1000) * imgW;
+        const right = offX + (xmax / 1000) * imgW;
+        const top = offY + (ymin / 1000) * imgH;
+        const bottom = offY + (ymax / 1000) * imgH;
+
+        let lineStart, lineEnd, textPos;
+        const fontSize = Math.max(18, Math.min(26, Math.round(imgW * 0.026)));
+
+        if (isVertical) {
+          // 縦書きの場合：文字の右側に赤下線（傍線）を引く
+          const lineX = right + 3;
+          lineStart = { x: lineX, y: top };
+          lineEnd = { x: lineX, y: bottom };
+
+          // 修正テキストは左右の近い方の余白に配置
+          const centerX = (left + right) / 2;
+          const imgCenterX = offX + imgW / 2;
+          const placeOnRight = centerX >= imgCenterX;
+
+          const marginX = placeOnRight
+            ? (offX + imgW + 24)
+            : Math.max(18, offX - 155);
+
+          textPos = {
+            x: marginX,
+            y: Math.max(offY + 10, top)
+          };
+        } else {
+          // 横書きの場合：文字の下側に赤下線を引く
+          const lineY = bottom + 3;
+          lineStart = { x: left, y: lineY };
+          lineEnd = { x: right, y: lineY };
+
+          // 修正テキストは左右余白（または行間）に配置
+          const centerX = (left + right) / 2;
+          const imgCenterX = offX + imgW / 2;
+          const placeOnRight = centerX >= imgCenterX;
+
+          const marginX = placeOnRight
+            ? (offX + imgW + 20)
+            : Math.max(16, offX - 160);
+
+          textPos = {
+            x: marginX,
+            y: Math.max(offY + 10, top - 4)
+          };
+        }
+
+        return {
+          id: 'corr_' + Date.now() + '_' + idx,
+          index: idx + 1,
+          original: c.original,
+          correction: c.correction,
+          reason: c.reason,
+          category: c.category || '表現・文法',
+          visible: true,
+          fontSize,
+          lineStyle: c.category === '表現・文体' ? 'wavy' : 'solid',
+          lineStart,
+          lineEnd,
+          textPos,
+          textBox: { w: 140, h: 40 }
+        };
+      });
+
+      // 余白コメント同士が重ならないようにY座標を自動調整（衝突回避）
+      resolveCommentCollisions(builtItems);
+
+      state.corrections = builtItems;
+      state.selectedId = builtItems.length > 0 ? builtItems[0].id : null;
+
+      updateSelectedControls();
+      renderCanvas();
+      renderCorrectionList();
+      fitCanvasToScreen();
+    }
+
+    // 左右余白のコメント同士の重なりを解消するアルゴリズム
+    function resolveCommentCollisions(items) {
+      const midX = mainCanvas.width / 2;
+      const leftGroup = items.filter(i => i.textPos.x < midX).sort((a, b) => a.textPos.y - b.textPos.y);
+      const rightGroup = items.filter(i => i.textPos.x >= midX).sort((a, b) => a.textPos.y - b.textPos.y);
+
+      const separateGroup = (group) => {
+        const minGap = 54;
+        for (let i = 1; i < group.length; i++) {
+          if (group[i].textPos.y < group[i - 1].textPos.y + minGap) {
+            group[i].textPos.y = group[i - 1].textPos.y + minGap;
+          }
+        }
+      };
+
+      separateGroup(leftGroup);
+      separateGroup(rightGroup);
+    }
+
+    // =========================================================================
+    // 6. 赤ペン描画エンジン (HTML5 Canvas)
+    // =========================================================================
+    function renderCanvas() {
+      if (!state.sourceImage) return;
+
+      // 1. 背景（余白部分）を清潔な紙色で塗りつぶし
+      ctx.fillStyle = '#faf8f5';
+      ctx.fillRect(0, 0, mainCanvas.width, mainCanvas.height);
+
+      // 余白ガイド線（非常に薄い点線：画面編集時のみ）
+      if (state.expandMargin) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(180, 170, 155, 0.35)';
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1;
+        ctx.strokeRect(
+          state.baseOffset.x,
+          state.baseOffset.y,
+          state.sourceImage.width,
+          state.sourceImage.height
+        );
+        ctx.restore();
+      }
+
+      // 2. 元の作文スキャン画像を描画
+      ctx.drawImage(
+        state.sourceImage,
+        state.baseOffset.x,
+        state.baseOffset.y,
+        state.sourceImage.width,
+        state.sourceImage.height
+      );
+
+      // 3. 各添削アイテム（赤下線・引き出し線・余白の修正テキスト）を描画
+      state.corrections.forEach((item) => {
+        if (!item.visible) return;
+        const isSelected = item.id === state.selectedId;
+        const isHovered = item.id === state.hoveredId;
+        drawCorrectionAnnotation(item, isSelected, isHovered);
+      });
+
+      // 4. 先生からの総評＆スタンプ枠を下部余白に描画
+      if (state.showSummaryStamp && (state.overallSummary.trim() || state.gradeStamp !== 'none')) {
+        drawOverallSummaryBox();
+      }
+    }
+
+    function drawCorrectionAnnotation(item, isSelected, isHovered) {
+      const color = state.penColor;
+      ctx.save();
+
+      // 選択・ホバー時のハイライトグロー
+      if (isSelected || isHovered) {
+        ctx.shadowColor = 'rgba(220, 38, 38, 0.35)';
+        ctx.shadowBlur = 10;
+      }
+
+      // (A) 赤下線（実線・波線・二重線）の描画
+      ctx.strokeStyle = color;
+      ctx.lineWidth = isSelected ? 3.5 : 2.8;
+      ctx.lineCap = 'round';
+
+      const { x: x1, y: y1 } = item.lineStart;
+      const { x: x2, y: y2 } = item.lineEnd;
+
+      if (item.lineStyle === 'wavy') {
+        drawWavyLine(ctx, x1, y1, x2, y2, 3.2, 10);
+      } else if (item.lineStyle === 'double') {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = (-dy / len) * 2.5;
+        const ny = (dx / len) * 2.5;
+        ctx.beginPath();
+        ctx.moveTo(x1 - nx, y1 - ny);
+        ctx.lineTo(x2 - nx, y2 - ny);
+        ctx.moveTo(x1 + nx, y1 + ny);
+        ctx.lineTo(x2 + nx, y2 + ny);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+
+      // (B) 修正後日本語テキストの計測とレイアウト
+      const fontSize = item.fontSize || 22;
+      ctx.font = `bold ${fontSize}px "Klee One", "Yomogi", sans-serif`;
+      const maxTextWidth = Math.max(135, state.marginPadding.left - 24);
+      const wrappedLines = wrapJapaneseText(ctx, item.correction || '（修正を入力）', maxTextWidth);
+      const lineHeight = fontSize * 1.3;
+      const boxW = Math.min(
+        maxTextWidth + 16,
+        Math.max(...wrappedLines.map(l => ctx.measureText(l).width)) + 18
+      );
+      const boxH = wrappedLines.length * lineHeight + 10;
+      item.textBox = { w: boxW, h: boxH };
+
+      // (C) 引き出し線（下線の中点 → 余白の修正テキスト枠）
+      if (state.showLeaderLines) {
+        const midLineX = (x1 + x2) / 2;
+        const midLineY = (y1 + y2) / 2;
+        const targetX = item.textPos.x < midLineX
+          ? item.textPos.x + boxW
+          : item.textPos.x;
+        const targetY = item.textPos.y + boxH / 2;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.65;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(midLineX, midLineY);
+        // 少し折れ線にして視認性を高める
+        const elbowX = midLineX + (targetX - midLineX) * 0.45;
+        ctx.lineTo(elbowX, targetY);
+        ctx.lineTo(targetX, targetY);
+        ctx.stroke();
+
+        // 接続点の小さな赤丸
+        ctx.setLineDash([]);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(midLineX, midLineY, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // (D) 番号バッジ（①, ②...）
+      if (state.showBadges) {
+        const badgeR = 11;
+        const bx = x1 - 4;
+        const by = y1 - 8;
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(bx, by, badgeR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px "Noto Sans JP", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(item.index), bx, by + 0.5);
+        ctx.restore();
+      }
+
+      // (E) 余白の赤ペン修正文字の描画
+      ctx.save();
+      // 半透明の白背景で下地の線と重なっても読みやすくする
+      ctx.fillStyle = isSelected ? 'rgba(254, 226, 226, 0.92)' : 'rgba(255, 255, 255, 0.88)';
+      roundRect(ctx, item.textPos.x, item.textPos.y, boxW, boxH, 8);
+      ctx.fill();
+
+      if (isSelected) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([3, 3]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.fillStyle = color;
+      ctx.font = `bold ${fontSize}px "Klee One", "Yomogi", sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      wrappedLines.forEach((line, idx) => {
+        ctx.fillText(line, item.textPos.x + 8, item.textPos.y + 5 + idx * lineHeight);
+      });
+      ctx.restore();
+
+      // (F) 選択時のドラッグ操作ハンドル（下線の始点・終点）
+      if (isSelected) {
+        drawHandle(ctx, x1, y1, color);
+        drawHandle(ctx, x2, y2, color);
+      }
+
+      ctx.restore();
+    }
+
+    function drawWavyLine(ctx, x1, y1, x2, y2, amplitude, wavelength) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const length = Math.hypot(dx, dy);
+      if (length < 2) return;
+      const angle = Math.atan2(dy, dx);
+
+      ctx.save();
+      ctx.translate(x1, y1);
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      for (let x = 0; x <= length; x += 2) {
+        const y = Math.sin((x / wavelength) * Math.PI * 2) * amplitude;
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawHandle(ctx, x, y, color) {
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(x, y, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawOverallSummaryBox() {
+      const pad = 24;
+      const boxW = mainCanvas.width - pad * 2;
+      const boxH = 140;
+      const boxX = pad;
+      const boxY = mainCanvas.height - boxH - 18;
+      const color = state.penColor;
+
+      ctx.save();
+      // 赤ペン先生の講評枠
+      ctx.fillStyle = '#fff5f5';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      roundRect(ctx, boxX, boxY, boxW, boxH, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      // ヘッダーラベル
+      ctx.fillStyle = color;
+      ctx.font = 'bold 16px "Noto Sans JP", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText('【先生からの総評】', boxX + 18, boxY + 14);
+
+      // スタンプ（右上）
+      if (state.gradeStamp && state.gradeStamp !== 'none') {
+        ctx.save();
+        ctx.font = 'bold 18px "Klee One", sans-serif';
+        const stampW = ctx.measureText(state.gradeStamp).width + 24;
+        const stampX = boxX + boxW - stampW - 16;
+        const stampY = boxY + 10;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        roundRect(ctx, stampX, stampY, stampW, 32, 16);
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.fillText(state.gradeStamp, stampX + 12, stampY + 6);
+        ctx.restore();
+      }
+
+      // 総評本文
+      const summaryText = state.overallSummary.trim() || '丁寧な文字で自分の考えをしっかり書けています。赤ペンのポイントを復習しましょう！';
+      ctx.fillStyle = color;
+      ctx.font = 'bold 18px "Klee One", "Yomogi", sans-serif';
+      const lines = wrapJapaneseText(ctx, summaryText, boxW - 36);
+      lines.slice(0, 3).forEach((line, i) => {
+        ctx.fillText(line, boxX + 18, boxY + 48 + i * 26);
+      });
+
+      ctx.restore();
+    }
+
+    function wrapJapaneseText(ctx, text, maxWidth) {
+      const lines = [];
+      let currentLine = '';
+      for (const char of Array.from(text)) {
+        if (char === '\n') {
+          lines.push(currentLine);
+          currentLine = '';
+          continue;
+        }
+        const testLine = currentLine + char;
+        if (ctx.measureText(testLine).width > maxWidth && currentLine.length > 0) {
+          lines.push(currentLine);
+          currentLine = char;
+        } else {
+          currentLine = testLine;
+        }
+      }
+      if (currentLine) lines.push(currentLine);
+      return lines;
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    // =========================================================================
+    // 7. キャンバス上のインタラクティブ編集（ドラッグ移動・リサイズ・手動追加）
+    // =========================================================================
+    function getCanvasCoordinates(e) {
+      const rect = mainCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const scaleX = mainCanvas.width / rect.width;
+      const scaleY = mainCanvas.height / rect.height;
+      return {
+        x: (clientX - rect.left) * scaleX,
+        y: (clientY - rect.top) * scaleY
+      };
+    }
+
+    function distToSegment(p, v, w) {
+      const l2 = (v.x - w.x) ** 2 + (v.y - w.y) ** 2;
+      if (l2 === 0) return Math.hypot(p.x - v.x, p.y - v.y);
+      let t = ((p.x - v.x) * (w.x - v.x) + (p.y - v.y) * (w.y - v.y)) / l2;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(p.x - (v.x + t * (w.x - v.x)), p.y - (v.y + t * (w.y - v.y)));
+    }
+
+    function hitTest(pos) {
+      // 1. 選択中アイテムの端ハンドル優先判定
+      if (state.selectedId) {
+        const sel = state.corrections.find(c => c.id === state.selectedId && c.visible);
+        if (sel) {
+          if (Math.hypot(pos.x - sel.lineStart.x, pos.y - sel.lineStart.y) <= 12) {
+            return { type: 'lineStart', item: sel };
+          }
+          if (Math.hypot(pos.x - sel.lineEnd.x, pos.y - sel.lineEnd.y) <= 12) {
+            return { type: 'lineEnd', item: sel };
+          }
+        }
+      }
+
+      // 2. 修正テキストボックスのヒット判定（逆順＝手前優先）
+      for (let i = state.corrections.length - 1; i >= 0; i--) {
+        const item = state.corrections[i];
+        if (!item.visible) continue;
+        const { x, y } = item.textPos;
+        const { w, h } = item.textBox || { w: 120, h: 36 };
+        if (pos.x >= x && pos.x <= x + w && pos.y >= y && pos.y <= y + h) {
+          return { type: 'text', item };
+        }
+      }
+
+      // 3. 赤下線自体のヒット判定
+      for (let i = state.corrections.length - 1; i >= 0; i--) {
+        const item = state.corrections[i];
+        if (!item.visible) continue;
+        if (distToSegment(pos, item.lineStart, item.lineEnd) <= 10) {
+          return { type: 'lineWhole', item };
+        }
+      }
+
+      return null;
+    }
+
+    function setupCanvasInteractions() {
+      const onPointerDown = (e) => {
+        if (!state.sourceImage) return;
+        const pos = getCanvasCoordinates(e);
+
+        if (state.activeTool === 'add') {
+          // 新規手動赤線の作成開始
+          const newId = 'manual_' + Date.now();
+          const newItem = {
+            id: newId,
+            index: state.corrections.length + 1,
+            original: '（手動指定箇所）',
+            correction: '修正表現を入力',
+            reason: '先生による手動添削',
+            category: '手動添削',
+            visible: true,
+            fontSize: 22,
+            lineStyle: 'solid',
+            lineStart: { x: pos.x, y: pos.y },
+            lineEnd: { x: pos.x + 1, y: pos.y + 1 },
+            textPos: {
+              x: pos.x > mainCanvas.width / 2 ? state.baseOffset.x + state.sourceImage.width + 20 : Math.max(16, state.baseOffset.x - 150),
+              y: pos.y
+            },
+            textBox: { w: 140, h: 36 }
+          };
+          state.corrections.push(newItem);
+          state.selectedId = newId;
+          state.dragState = {
+            type: 'newLine',
+            itemId: newId,
+            startMouse: pos
+          };
+          renderCanvas();
+          return;
+        }
+
+        const hit = hitTest(pos);
+        if (hit) {
+          state.selectedId = hit.item.id;
+          state.dragState = {
+            type: hit.type,
+            itemId: hit.item.id,
+            startMouse: pos,
+            origStart: { ...hit.item.lineStart },
+            origEnd: { ...hit.item.lineEnd },
+            origTextPos: { ...hit.item.textPos }
+          };
+          updateSelectedControls();
+          renderCorrectionList();
+          renderCanvas();
+        } else {
+          state.selectedId = null;
+          updateSelectedControls();
+          renderCorrectionList();
+          renderCanvas();
+        }
+      };
+
+      const onPointerMove = (e) => {
+        if (!state.sourceImage) return;
+        const pos = getCanvasCoordinates(e);
+
+        if (state.dragState) {
+          if (e.cancelable) e.preventDefault();
+          const item = state.corrections.find(c => c.id === state.dragState.itemId);
+          if (!item) return;
+
+          const dx = pos.x - state.dragState.startMouse.x;
+          const dy = pos.y - state.dragState.startMouse.y;
+
+          if (state.dragState.type === 'newLine') {
+            // 縦または横にスナップしやすくする
+            if (Math.abs(dx) > Math.abs(dy) * 1.8) {
+              item.lineEnd = { x: pos.x, y: item.lineStart.y };
+            } else if (Math.abs(dy) > Math.abs(dx) * 1.8) {
+              item.lineEnd = { x: item.lineStart.x, y: pos.y };
+            } else {
+              item.lineEnd = { x: pos.x, y: pos.y };
+            }
+          } else if (state.dragState.type === 'lineStart') {
+            item.lineStart = { x: state.dragState.origStart.x + dx, y: state.dragState.origStart.y + dy };
+          } else if (state.dragState.type === 'lineEnd') {
+            item.lineEnd = { x: state.dragState.origEnd.x + dx, y: state.dragState.origEnd.y + dy };
+          } else if (state.dragState.type === 'lineWhole') {
+            item.lineStart = { x: state.dragState.origStart.x + dx, y: state.dragState.origStart.y + dy };
+            item.lineEnd = { x: state.dragState.origEnd.x + dx, y: state.dragState.origEnd.y + dy };
+          } else if (state.dragState.type === 'text') {
+            item.textPos = { x: state.dragState.origTextPos.x + dx, y: state.dragState.origTextPos.y + dy };
+          }
+
+          renderCanvas();
+          return;
+        }
+
+        // ホバーカーソル変更
+        if (state.activeTool === 'select') {
+          const hit = hitTest(pos);
+          const prevHover = state.hoveredId;
+          state.hoveredId = hit ? hit.item.id : null;
+          if (hit) {
+            mainCanvas.style.cursor = (hit.type === 'lineStart' || hit.type === 'lineEnd') ? 'grab' : 'move';
+          } else {
+            mainCanvas.style.cursor = 'default';
+          }
+          if (prevHover !== state.hoveredId) {
+            renderCanvas();
+          }
+        }
+      };
+
+      const onPointerUp = () => {
+        if (!state.dragState) return;
+        const wasNewLine = state.dragState.type === 'newLine';
+        const item = state.corrections.find(c => c.id === state.dragState.itemId);
+        state.dragState = null;
+
+        if (wasNewLine && item) {
+          // 短すぎる誤クリックは削除
+          if (Math.hypot(item.lineEnd.x - item.lineStart.x, item.lineEnd.y - item.lineStart.y) < 10) {
+            deleteCorrectionItem(item.id);
+          } else {
+            setActiveTool('select');
+            updateSelectedControls();
+            renderCorrectionList();
+            renderCanvas();
+            // 修正テキスト入力欄にすぐフォーカス
+            const textInput = document.getElementById('editCorrectionText');
+            textInput.focus();
+            textInput.select();
+          }
+        }
+      };
+
+      mainCanvas.addEventListener('mousedown', onPointerDown);
+      window.addEventListener('mousemove', onPointerMove);
+      window.addEventListener('mouseup', onPointerUp);
+
+      mainCanvas.addEventListener('touchstart', onPointerDown, { passive: false });
+      window.addEventListener('touchmove', onPointerMove, { passive: false });
+      window.addEventListener('touchend', onPointerUp);
+    }
+
+    // =========================================================================
+    // 8. サイドバーUI（添削カード一覧＆選択編集コントロール）の更新
+    // =========================================================================
+    function getSelectedItem() {
+      return state.corrections.find(c => c.id === state.selectedId) || null;
+    }
+
+    function updateSelectedControls() {
+      const panel = document.getElementById('selectedItemControls');
+      const item = getSelectedItem();
+      if (!item) {
+        panel.classList.add('hidden');
+        return;
+      }
+      panel.classList.remove('hidden');
+      document.getElementById('editCorrectionText').value = item.correction;
+      document.getElementById('editFontSize').value = item.fontSize || 22;
+      document.getElementById('editLineStyle').value = item.lineStyle || 'solid';
+    }
+
+    function deleteCorrectionItem(id) {
+      state.corrections = state.corrections.filter(c => c.id !== id);
+      // 番号振り直し
+      state.corrections.forEach((c, idx) => c.index = idx + 1);
+      if (state.selectedId === id) {
+        state.selectedId = null;
+        updateSelectedControls();
+      }
+      renderCanvas();
+      renderCorrectionList();
+    }
+
+    function renderCorrectionList() {
+      const container = document.getElementById('panelCorrectionList');
+      const badge = document.getElementById('correctionCountBadge');
+      badge.textContent = state.corrections.length;
+
+      if (state.corrections.length === 0) {
+        container.innerHTML = `
+          <div id="emptyListPlaceholder" class="text-center py-12 px-4 text-stone-400">
+            <i data-lucide="clipboard-list" class="w-10 h-10 mx-auto mb-2 opacity-40"></i>
+            <p class="text-xs font-medium text-stone-500">まだ添削データがありません</p>
+            <p class="text-[11px] mt-1">画像を読み込んで「AIで自動添削する」を押すか、左のツールから手動で赤線を追加してください。</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      container.innerHTML = '';
+      state.corrections.forEach((item) => {
+        const isSelected = item.id === state.selectedId;
+        const card = document.createElement('div');
+        card.className = `p-3 rounded-xl border transition cursor-pointer ${
+          isSelected
+            ? 'bg-red-50/70 border-red-400 shadow-xs'
+            : 'bg-white border-stone-200 hover:border-red-300'
+        } ${!item.visible ? 'opacity-50' : ''}`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0">${item.index}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-stone-100 text-stone-600">${escapeHtml(item.category)}</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <button class="btn-toggle-vis p-1 rounded hover:bg-stone-200 text-stone-500" title="${item.visible ? 'キャンバスで非表示にする' : 'キャンバスに表示する'}">
+                <i data-lucide="${item.visible ? 'eye' : 'eye-off'}" class="w-3.5 h-3.5"></i>
+              </button>
+              <button class="btn-del-card p-1 rounded hover:bg-red-100 text-stone-400 hover:text-red-600" title="削除">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-stone-50 rounded-lg p-2 mb-1.5 border border-stone-100 text-xs">
+            <div class="text-stone-500 line-through decoration-red-500 decoration-2 mb-0.5">${escapeHtml(item.original)}</div>
+            <div class="font-akapen font-bold text-red-700 text-sm flex items-center gap-1">
+              <span class="text-red-400 text-xs">→</span>
+              <span>${escapeHtml(item.correction)}</span>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-stone-600 leading-relaxed">${escapeHtml(item.reason)}</p>
+        `;
+
+        // カードクリックで該当箇所を選択・ハイライト
+        card.addEventListener('click', () => {
+          state.selectedId = item.id;
+          updateSelectedControls();
+          renderCorrectionList();
+          renderCanvas();
+        });
+
+        // 表示切替ボタン
+        card.querySelector('.btn-toggle-vis').addEventListener('click', (e) => {
+          e.stopPropagation();
+          item.visible = !item.visible;
+          renderCorrectionList();
+          renderCanvas();
+        });
+
+        // 削除ボタン
+        card.querySelector('.btn-del-card').addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteCorrectionItem(item.id);
+        });
+
+        container.appendChild(card);
+      });
+
+      lucide.createIcons();
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 9. 画像出力・ダウンロード機能（選択枠を除いたクリーンな赤ペン合成画像）
+    // =========================================================================
+    function downloadAnnotatedImage(format = 'png') {
+      if (!state.sourceImage) return;
+
+      // 選択枠・ハンドルが一時的に映り込まないよう選択解除状態で再描画
+      const prevSelected = state.selectedId;
+      const prevHovered = state.hoveredId;
+      state.selectedId = null;
+      state.hoveredId = null;
+
+      // 点線枠も消してクリーン描画
+      const prevExpand = state.expandMargin;
+      ctx.fillStyle = '#faf8f5';
+      ctx.fillRect(0, 0, mainCanvas.width, mainCanvas.height);
+      ctx.drawImage(
+        state.sourceImage,
+        state.baseOffset.x,
+        state.baseOffset.y,
+        state.sourceImage.width,
+        state.sourceImage.height
+      );
+      state.corrections.forEach((item) => {
+        if (item.visible) drawCorrectionAnnotation(item, false, false);
+      });
+      if (state.showSummaryStamp && (state.overallSummary.trim() || state.gradeStamp !== 'none')) {
+        drawOverallSummaryBox();
+      }
+
+      const mimeType = format === 'jpeg' ? 'image/jpeg' : 'image/png';
+      const ext = format === 'jpeg' ? 'jpg' : 'png';
+      const dataUrl = mainCanvas.toDataURL(mimeType, 0.95);
+
+      const link = document.createElement('a');
+      const timestamp = new Date().toISOString().slice(0, 10);
+      link.download = `赤ペン添削済み_${timestamp}.${ext}`;
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      // 元の編集表示状態に復元
+      state.selectedId = prevSelected;
+      state.hoveredId = prevHovered;
+      renderCanvas();
+
+      showToast(`赤ペン添削画像を ${ext.toUpperCase()} 形式で保存しました！`, 'success');
+    }
+  </script>
+</body>
+</html>
