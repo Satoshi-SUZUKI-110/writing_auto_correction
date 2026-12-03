@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>赤ペン先生AI - 日本語作文添削スタジオ</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     :root {
       --bg-app: #f4f1ea;
@@ -44,11 +45,11 @@
       height: 62px;
       background: var(--bg-panel);
       border-bottom: 1px solid var(--border-subtle);
-      padding: 0 18px;
+      padding: 0 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       flex-shrink: 0;
       z-index: 20;
     }
@@ -82,7 +83,7 @@
     }
 
     .brand-title {
-      font-size: 16px;
+      font-size: 15.5px;
       font-weight: 800;
       letter-spacing: 0.02em;
       margin: 0;
@@ -99,7 +100,7 @@
     }
 
     .brand-subtitle {
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--text-sub);
       white-space: nowrap;
       overflow: hidden;
@@ -109,8 +110,9 @@
     .topbar-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex-shrink: 0;
+      flex-wrap: wrap;
     }
 
     .btn {
@@ -118,13 +120,13 @@
       background: var(--bg-panel);
       color: var(--text-main);
       border-radius: var(--radius-sm);
-      padding: 7px 12px;
-      font-size: 12.5px;
+      padding: 7px 11px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       transition: all 0.15s ease;
       white-space: nowrap;
     }
@@ -135,7 +137,7 @@
     }
 
     .btn:disabled {
-      opacity: 0.5;
+      opacity: 0.45;
       cursor: not-allowed;
     }
 
@@ -193,7 +195,7 @@
       background: #fff3f3;
       color: var(--accent-red);
       border-left: 1px solid rgba(217, 43, 43, 0.25) !important;
-      padding: 7px 10px;
+      padding: 7px 9px;
     }
 
     .btn-export-jpg:hover:not(:disabled) {
@@ -204,7 +206,7 @@
     .workspace {
       flex: 1;
       display: grid;
-      grid-template-columns: 276px 1fr 312px;
+      grid-template-columns: 272px 1fr 312px;
       min-height: 0;
     }
 
@@ -325,7 +327,7 @@
       width: 100%;
       justify-content: center;
       padding: 10px 14px;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 800;
       border-radius: var(--radius-md);
       background: linear-gradient(135deg, #f38b8b, #e56b6b);
@@ -392,7 +394,6 @@
       border-radius: 50%;
       border: 2px solid transparent;
       cursor: pointer;
-      position: relative;
     }
 
     .swatch.active {
@@ -407,7 +408,7 @@
       display: flex;
       align-items: flex-start;
       justify-content: center;
-      padding: 28px;
+      padding: 22px 26px;
       background-image: radial-gradient(#d8d1c5 1px, transparent 1px);
       background-size: 18px 18px;
     }
@@ -457,7 +458,7 @@
       font-size: 12.5px;
       color: var(--text-sub);
       line-height: 1.65;
-      max-width: 440px;
+      max-width: 460px;
       margin: 0;
     }
 
@@ -475,10 +476,64 @@
       flex-direction: column;
       align-items: center;
       gap: 10px;
+      width: 100%;
+      max-width: 960px;
     }
 
     .canvas-wrapper.visible {
       display: flex;
+    }
+
+    .page-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border-subtle);
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      flex-wrap: wrap;
+    }
+
+    .page-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      overflow-x: auto;
+    }
+
+    .page-pill {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-panel);
+      color: var(--text-main);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .page-pill.active {
+      background: var(--accent-red);
+      border-color: var(--accent-red);
+      color: #fff;
+    }
+
+    .page-pill-remove {
+      background: transparent;
+      border: none;
+      color: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 12px;
+      line-height: 1;
     }
 
     #akapenCanvas {
@@ -686,7 +741,7 @@
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-md);
       box-shadow: var(--shadow-md);
-      min-width: 220px;
+      min-width: 230px;
       padding: 6px;
       z-index: 40;
     }
@@ -784,6 +839,40 @@
       transform: translateX(-50%) translateY(0);
     }
 
+    @media print {
+      body {
+        height: auto;
+        overflow: visible;
+        background: #fff;
+      }
+      .topbar,
+      .sidebar-left,
+      .sidebar-right,
+      .page-bar,
+      .canvas-status-bar,
+      .dropzone-card,
+      .modal-backdrop,
+      .toast {
+        display: none !important;
+      }
+      .workspace {
+        display: block;
+      }
+      .canvas-stage {
+        padding: 0;
+        background: #fff;
+      }
+      .canvas-wrapper {
+        display: block !important;
+        max-width: 100%;
+      }
+      #akapenCanvas {
+        width: 100%;
+        height: auto;
+        box-shadow: none;
+      }
+    }
+
     @media (max-width: 1080px) {
       body {
         height: auto;
@@ -813,7 +902,7 @@
           <h1 class="brand-title">赤ペン先生AI</h1>
           <span class="brand-badge">日本語作文添削スタジオ</span>
         </div>
-        <div class="brand-subtitle">スキャン画像に赤下線と余白添削を自動描画・微調整して返却用画像を作成</div>
+        <div class="brand-subtitle">画像・PDFスキャンに赤下線と余白添削を反映・複数枚対応・印刷出力</div>
       </div>
     </div>
 
@@ -834,7 +923,11 @@
       </div>
 
       <button type="button" class="btn" id="headerOpenFileBtn">
-        <span>📂 画像を開く</span>
+        <span>📂 画像・PDFを追加</span>
+      </button>
+
+      <button type="button" class="btn" id="printBtn" disabled>
+        <span>🖨 印刷</span>
       </button>
 
       <div class="btn-export-group">
@@ -878,7 +971,7 @@
         </label>
 
         <button type="button" class="btn btn-ai-run" id="runAiBtn" disabled>
-          <span>✨ AIで自動添削する</span>
+          <span>✨ 表示中のページをAI添削</span>
         </button>
       </div>
 
@@ -893,7 +986,7 @@
           </button>
         </div>
         <div class="hint-box">
-          💡 赤下線・修正テキスト・丸ハンドルをドラッグして位置や長さを自由に微調整できます。
+          💡 赤下線・修正テキスト・端の丸ハンドルをドラッグして、原稿上の位置や長さを自由に微調整できます。
         </div>
       </div>
 
@@ -928,22 +1021,28 @@
     <section class="canvas-stage" id="canvasStage">
       <div class="dropzone-card" id="dropzoneCard">
         <div class="drop-icon">⤓</div>
-        <h2 class="drop-title">作文のスキャン画像・写真をここにドロップ</h2>
+        <h2 class="drop-title">作文のスキャン画像・PDFをここにドロップ</h2>
         <p class="drop-desc">
-          縦書き原稿用紙・横書きレポート・ノートの手書き写真に対応。<br />
-          クリックしてファイルを選択するか、サンプル作文で今すぐ体験できます。
+          PDF（複数ページ可）・縦書き原稿用紙・横書きレポート・手書き写真に対応。<br />
+          複数枚をまとめて読み込み、ページごとに添削・画像保存・印刷ができます。
         </p>
         <div class="drop-actions">
           <button type="button" class="btn btn-primary" id="dropChooseFileBtn">
-            <span>🖼 パソコン・スマホから画像を選択</span>
+            <span>🖼 画像・PDFを選択（複数可）</span>
           </button>
           <button type="button" class="btn btn-sample" id="dropSampleBtn">
-            <span>📄 サンプル作文を読み込む（縦書き）</span>
+            <span>📄 サンプル作文を読み込む</span>
           </button>
         </div>
       </div>
 
       <div class="canvas-wrapper" id="canvasWrapper">
+        <div class="page-bar" id="pageBar">
+          <div class="page-tabs" id="pageTabs"></div>
+          <button type="button" class="btn" id="addMorePagesBtn" style="padding:4px 9px; font-size:11.5px;">
+            <span>＋ ページ・画像を追加</span>
+          </button>
+        </div>
         <div class="canvas-status-bar">
           <span id="canvasInfoText">画像読み込み済み</span>
           <span id="modeBadgeText">モード: 選択・移動</span>
@@ -969,7 +1068,7 @@
           <div class="empty-list-icon">📋</div>
           <p class="empty-list-title">まだ添削データがありません</p>
           <p class="empty-list-desc">
-            画像を読み込んで「AIで自動添削する」を押すか、左のツールから手動で赤線を追加してください。
+            画像を読み込んで「AI添削」を押すか、左のツールから手動で赤線を追加してください。
           </p>
         </div>
         <div id="correctionsContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
@@ -992,7 +1091,7 @@
             id="summaryTextArea"
             rows="6"
             placeholder="構成や表現の良い点、今後の改善ポイントなどを入力してください。"
-          >体験をもとに自分の考えが丁寧に書けています。助詞の使い分けと文末表現を少し整えると、さらに読みやすく説得力のある文章になります。</textarea>
+          ></textarea>
         </div>
 
         <button type="button" class="btn" id="applySummaryBtn">
@@ -1025,21 +1124,26 @@
     </div>
   </div>
 
-  <input type="file" id="fileInput" accept="image/*" style="display:none;" />
+  <input type="file" id="fileInput" accept="image/*,application/pdf,.pdf" multiple style="display:none;" />
   <div class="toast" id="toastEl"></div>
 
   <script>
     (() => {
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      }
+
       const STORAGE_GAS_URL_KEY = "akapen_gas_webapp_url_v1";
+      const DEFAULT_SUMMARY =
+        "体験をもとに自分の考えが丁寧に書けています。助詞の使い分けと文末表現を少し整えると、さらに読みやすく説得力のある文章になります。";
 
       const state = {
         gasUrl: localStorage.getItem(STORAGE_GAS_URL_KEY) || "",
-        image: null,
-        imageName: "",
-        imageMimeType: "image/png",
-        imageFile: null,
+        // 各ページ: { id, title, image, mimeType, dataUrl, detectedOrientation, corrections, selectedId, stamp, summaryText }
+        pages: [],
+        activePageIndex: 0,
         orientation: "auto",       // 'auto' | 'vertical' | 'horizontal'
-        detectedOrientation: "vertical",
         level: "intermediate",
         autoMargin: true,
         tool: "select",            // 'select' | 'add'
@@ -1047,13 +1151,13 @@
         showNumber: true,
         showSummary: true,
         penColor: "#d92b2b",
-        stamp: "よくできました！",
-        summaryText: "体験をもとに自分の考えが丁寧に書けています。助詞の使い分けと文末表現を少し整えると、さらに読みやすく説得力のある文章になります。",
-        corrections: [],         // { id, original, suggestion, reason, x1, y1, x2, y2, noteX, noteY }
-        selectedId: null,
-        dragging: null,          // { type: 'moveLine' | 'startHandle' | 'endHandle' | 'note' | 'createLine', id, startX, startY, orig }
+        dragging: null,
         isAiLoading: false
       };
+
+      function getActivePage() {
+        return state.pages[state.activePageIndex] || null;
+      }
 
       // DOM elements
       const gasModal = document.getElementById("gasModal");
@@ -1074,9 +1178,10 @@
       const fileInput = document.getElementById("fileInput");
       const headerOpenFileBtn = document.getElementById("headerOpenFileBtn");
       const dropChooseFileBtn = document.getElementById("dropChooseFileBtn");
+      const addMorePagesBtn = document.getElementById("addMorePagesBtn");
       const dropzoneCard = document.getElementById("dropzoneCard");
-      const canvasStage = document.getElementById("canvasStage");
       const canvasWrapper = document.getElementById("canvasWrapper");
+      const pageTabs = document.getElementById("pageTabs");
       const canvas = document.getElementById("akapenCanvas");
       const ctx = canvas.getContext("2d");
 
@@ -1095,6 +1200,7 @@
       const showSummaryCheck = document.getElementById("showSummaryCheck");
       const colorSwatches = document.getElementById("colorSwatches");
 
+      const printBtn = document.getElementById("printBtn");
       const exportPngBtn = document.getElementById("exportPngBtn");
       const exportJpgBtn = document.getElementById("exportJpgBtn");
 
@@ -1128,31 +1234,30 @@
       }
 
       function updateAiButtonState() {
-        const canRun = Boolean(state.image) && !state.isAiLoading;
+        const hasPage = Boolean(getActivePage());
+        const canRun = hasPage && !state.isAiLoading;
         runAiBtn.disabled = !canRun;
         runAiBtn.classList.toggle("ready", canRun && Boolean(state.gasUrl));
         runAiBtn.innerHTML = state.isAiLoading
           ? "<span>⏳ GAS経由でAI添削中...</span>"
-          : "<span>✨ AIで自動添削する</span>";
+          : "<span>✨ 表示中のページをAI添削</span>";
       }
 
-      function updateExportButtons() {
-        const enabled = Boolean(state.image);
+      function updateActionButtons() {
+        const enabled = state.pages.length > 0;
+        printBtn.disabled = !enabled;
         exportPngBtn.disabled = !enabled;
         exportJpgBtn.disabled = !enabled;
       }
 
-      // GAS Modal handlers
+      // GAS Modal
       openGasModalBtn.addEventListener("click", () => {
         gasUrlInput.value = state.gasUrl;
         gasModal.classList.add("open");
         gasUrlInput.focus();
       });
 
-      closeGasModalBtn.addEventListener("click", () => {
-        gasModal.classList.remove("open");
-      });
-
+      closeGasModalBtn.addEventListener("click", () => gasModal.classList.remove("open"));
       gasModal.addEventListener("click", (e) => {
         if (e.target === gasModal) gasModal.classList.remove("open");
       });
@@ -1171,9 +1276,6 @@
           showToast("GAS WebアプリURLを入力してください");
           return;
         }
-        if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(url)) {
-          showToast("https://script.google.com/macros/s/.../exec 形式のURLを確認してください");
-        }
         state.gasUrl = url;
         localStorage.setItem(STORAGE_GAS_URL_KEY, url);
         updateGasBadge();
@@ -1185,7 +1287,7 @@
           if (res.ok && data && data.status === "ok") {
             showToast("GAS Webアプリへの疎通を確認しました");
           } else {
-            showToast("URLを保存しました（応答内容を確認してください）");
+            showToast("URLを保存しました");
           }
         } catch (_err) {
           showToast("URLを保存しました（AI実行時にPOST送信で検証します）");
@@ -1197,12 +1299,9 @@
         e.stopPropagation();
         sampleDropdown.classList.toggle("open");
       });
+      document.addEventListener("click", () => sampleDropdown.classList.remove("open"));
 
-      document.addEventListener("click", () => {
-        sampleDropdown.classList.remove("open");
-      });
-
-      function createSampleImage(mode) {
+      function createSampleDataUrl(mode) {
         const off = document.createElement("canvas");
         off.width = 760;
         off.height = 980;
@@ -1212,7 +1311,6 @@
         octx.fillRect(0, 0, off.width, off.height);
 
         if (mode === "vertical") {
-          // 縦書き原稿用紙風サンプル
           const cols = 14;
           const rows = 16;
           const cellW = 42;
@@ -1226,12 +1324,9 @@
 
           octx.strokeStyle = "#d9c7a3";
           octx.lineWidth = 1.2;
-
           for (let c = 0; c < cols; c++) {
             for (let r = 0; r < rows; r++) {
-              const x = startX - c * cellW;
-              const y = startY + r * cellH;
-              octx.strokeRect(x, y, cellW, cellH);
+              octx.strokeRect(startX - c * cellW, startY + r * cellH, cellW, cellH);
             }
           }
 
@@ -1267,7 +1362,6 @@
             }
           });
         } else {
-          // 横書きレポートサンプル
           octx.fillStyle = "#24211e";
           octx.font = "bold 24px 'Yu Gothic', 'Meiryo', sans-serif";
           octx.fillText("学習振り返りレポート：日本語の敬語表現", 70, 75);
@@ -1305,78 +1399,135 @@
         return off.toDataURL("image/png");
       }
 
-      function applyLoadedImage(dataUrl, fileName, mimeType = "image/png", fileObj = null, samplePreset = null) {
-        const img = new Image();
-        img.onload = () => {
-          state.image = img;
-          state.imageName = fileName;
-          state.imageMimeType = mimeType;
-          state.imageFile = fileObj;
-          state.detectedOrientation = samplePreset === "horizontal" ? "horizontal" : "vertical";
-          state.corrections = [];
-          state.selectedId = null;
+      function buildPageFromDataUrl(dataUrl, title, mimeType = "image/png", detectedOrientation = "vertical", samplePreset = null) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            const page = {
+              id: crypto.randomUUID(),
+              title,
+              image: img,
+              mimeType,
+              dataUrl,
+              detectedOrientation,
+              corrections: [],
+              selectedId: null,
+              stamp: "よくできました！",
+              summaryText: DEFAULT_SUMMARY
+            };
 
-          if (samplePreset === "vertical") {
-            state.corrections = [
-              {
-                id: crypto.randomUUID(),
-                original: "経験によって",
-                suggestion: "経験を通して",
-                reason: "原因・理由より経験の過程を表す表現が自然です。",
-                x1: 374, y1: 438, x2: 374, y2: 562,
-                noteX: 332, noteY: 455
-              },
-              {
-                id: crypto.randomUUID(),
-                original: "新しい事",
-                suggestion: "新しいこと",
-                reason: "補助的・一般的な名詞はひらがな表記が自然です。",
-                x1: 248, y1: 526, x2: 248, y2: 648,
-                noteX: 204, noteY: 540
-              }
-            ];
-            state.selectedId = state.corrections[0].id;
-          } else if (samplePreset === "horizontal") {
-            state.corrections = [
-              {
-                id: crypto.randomUUID(),
-                original: "混同してしまうことが多い",
-                suggestion: "混同しやすい",
-                reason: "簡潔で読みやすい表現に整えましょう。",
-                x1: 140, y1: 254, x2: 368, y2: 254,
-                noteX: 165, noteY: 282
-              }
-            ];
-            state.selectedId = state.corrections[0].id;
-          }
+            const m = getCanvasMetricsForImage(img);
+            if (samplePreset === "vertical") {
+              page.corrections = [
+                {
+                  id: crypto.randomUUID(),
+                  original: "経験によって",
+                  suggestion: "経験を通して",
+                  reason: "経験の過程を表す表現が自然です。",
+                  x1: m.imgX + 374,
+                  y1: m.imgY + 438,
+                  x2: m.imgX + 374,
+                  y2: m.imgY + 562,
+                  noteX: Math.max(18, m.imgX - 135),
+                  noteY: m.imgY + 438
+                },
+                {
+                  id: crypto.randomUUID(),
+                  original: "新しい事",
+                  suggestion: "新しいこと",
+                  reason: "一般的な名詞はひらがな表記が自然です。",
+                  x1: m.imgX + 248,
+                  y1: m.imgY + 526,
+                  x2: m.imgX + 248,
+                  y2: m.imgY + 648,
+                  noteX: Math.max(18, m.imgX - 135),
+                  noteY: m.imgY + 560
+                }
+              ];
+              page.selectedId = page.corrections[0].id;
+            } else if (samplePreset === "horizontal") {
+              page.corrections = [
+                {
+                  id: crypto.randomUUID(),
+                  original: "混同してしまうことが多い",
+                  suggestion: "混同しやすい",
+                  reason: "簡潔で読みやすい表現に整えましょう。",
+                  x1: m.imgX + 120,
+                  y1: m.imgY + 258,
+                  x2: m.imgX + 368,
+                  y2: m.imgY + 258,
+                  noteX: m.imgX + m.imgW + 14,
+                  noteY: m.imgY + 246
+                }
+              ];
+              page.selectedId = page.corrections[0].id;
+            }
 
-          dropzoneCard.style.display = "none";
-          canvasWrapper.classList.add("visible");
-          canvasInfoText.textContent = `${fileName}（${img.width}×${img.height}px）`;
-          updateAiButtonState();
-          updateExportButtons();
-          renderCorrectionsList();
-          renderCanvas();
-        };
-        img.src = dataUrl;
+            resolve(page);
+          };
+          img.src = dataUrl;
+        });
       }
 
-      loadVerticalSampleBtn.addEventListener("click", () => {
-        applyLoadedImage(createSampleImage("vertical"), "sample_vertical.png", "image/png", null, "vertical");
-        showToast("縦書き原稿用紙サンプルを読み込みました");
+      async function addPagesAndActivate(newPages, toastMsg) {
+        if (!newPages.length) return;
+        const startIdx = state.pages.length;
+        state.pages.push(...newPages);
+        state.activePageIndex = startIdx;
+
+        dropzoneCard.style.display = "none";
+        canvasWrapper.classList.add("visible");
+
+        syncRightSidebarFromPage();
+        renderPageTabs();
+        renderCorrectionsList();
+        renderCanvas();
+        updateAiButtonState();
+        updateActionButtons();
+        if (toastMsg) showToast(toastMsg);
+      }
+
+      loadVerticalSampleBtn.addEventListener("click", async () => {
+        const page = await buildPageFromDataUrl(
+          createSampleDataUrl("vertical"),
+          "縦書きサンプル",
+          "image/png",
+          "vertical",
+          "vertical"
+        );
+        addPagesAndActivate([page], "縦書き原稿用紙サンプルを読み込みました");
       });
 
-      loadHorizontalSampleBtn.addEventListener("click", () => {
-        applyLoadedImage(createSampleImage("horizontal"), "sample_horizontal.png", "image/png", null, "horizontal");
-        showToast("横書きレポートサンプルを読み込みました");
+      loadHorizontalSampleBtn.addEventListener("click", async () => {
+        const page = await buildPageFromDataUrl(
+          createSampleDataUrl("horizontal"),
+          "横書きサンプル",
+          "image/png",
+          "horizontal",
+          "horizontal"
+        );
+        addPagesAndActivate([page], "横書きレポートサンプルを読み込みました");
       });
 
-      dropSampleBtn.addEventListener("click", () => {
-        applyLoadedImage(createSampleImage("vertical"), "sample_vertical.png", "image/png", null, "vertical");
-        showToast("縦書き原稿用紙サンプルを読み込みました");
+      dropSampleBtn.addEventListener("click", async () => {
+        const p1 = await buildPageFromDataUrl(
+          createSampleDataUrl("vertical"),
+          "作文1（縦書き）",
+          "image/png",
+          "vertical",
+          "vertical"
+        );
+        const p2 = await buildPageFromDataUrl(
+          createSampleDataUrl("horizontal"),
+          "作文2（横書き）",
+          "image/png",
+          "horizontal",
+          "horizontal"
+        );
+        addPagesAndActivate([p1, p2], "2枚分のサンプル作文を読み込みました（上部タブで切替可）");
       });
 
-      // File upload
+      // File upload (Images + Multi-page PDF)
       function triggerFilePicker() {
         fileInput.value = "";
         fileInput.click();
@@ -1384,41 +1535,140 @@
 
       headerOpenFileBtn.addEventListener("click", triggerFilePicker);
       dropChooseFileBtn.addEventListener("click", triggerFilePicker);
+      addMorePagesBtn.addEventListener("click", triggerFilePicker);
 
       fileInput.addEventListener("change", (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        handleFile(file);
+        const files = Array.from((e.target && e.target.files) || []);
+        if (files.length) handleFiles(files);
       });
-
-      function handleFile(file) {
-        if (!file.type.startsWith("image/")) {
-          showToast("画像ファイル（PNG / JPG / WEBP など）を選択してください");
-          return;
-        }
-        const reader = new FileReader();
-        reader.onload = () => {
-          applyLoadedImage(String(reader.result), file.name, file.type, file, null);
-          showToast(`「${file.name}」を読み込みました`);
-        };
-        reader.readAsDataURL(file);
-      }
 
       dropzoneCard.addEventListener("dragover", (e) => {
         e.preventDefault();
         dropzoneCard.classList.add("dragover");
       });
-
-      dropzoneCard.addEventListener("dragleave", () => {
-        dropzoneCard.classList.remove("dragover");
-      });
-
+      dropzoneCard.addEventListener("dragleave", () => dropzoneCard.classList.remove("dragover"));
       dropzoneCard.addEventListener("drop", (e) => {
         e.preventDefault();
         dropzoneCard.classList.remove("dragover");
-        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-        if (file) handleFile(file);
+        const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+        if (files.length) handleFiles(files);
       });
+
+      async function renderPdfToPages(file) {
+        if (!window.pdfjsLib) {
+          throw new Error("PDFライブラリの読み込みに失敗しました。");
+        }
+        const arrayBuf = await file.arrayBuffer();
+        const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuf }).promise;
+        const created = [];
+
+        for (let p = 1; p <= pdfDoc.numPages; p++) {
+          const pdfPage = await pdfDoc.getPage(p);
+          const viewport = pdfPage.getViewport({ scale: 1.8 });
+          const off = document.createElement("canvas");
+          off.width = Math.round(viewport.width);
+          off.height = Math.round(viewport.height);
+          const octx = off.getContext("2d");
+          await pdfPage.render({ canvasContext: octx, viewport }).promise;
+          const dataUrl = off.toDataURL("image/png");
+          const pageObj = await buildPageFromDataUrl(
+            dataUrl,
+            `${file.name.replace(/\.pdf$/i, "")} p.${p}`,
+            "image/png",
+            "vertical",
+            null
+          );
+          created.push(pageObj);
+        }
+        return created;
+      }
+
+      async function handleFiles(files) {
+        const collected = [];
+        for (const file of files) {
+          const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+          if (isPdf) {
+            showToast(`PDF「${file.name}」を読み込み中...`);
+            const pdfPages = await renderPdfToPages(file);
+            collected.push(...pdfPages);
+          } else if (file.type.startsWith("image/")) {
+            const dataUrl = await readFileAsDataUrl(file);
+            const imgPage = await buildPageFromDataUrl(dataUrl, file.name, file.type, "vertical", null);
+            collected.push(imgPage);
+          }
+        }
+
+        if (!collected.length) {
+          showToast("対応形式（画像またはPDF）のファイルを選択してください");
+          return;
+        }
+        addPagesAndActivate(collected, `${collected.length}ページ分のデータを追加しました`);
+      }
+
+      function readFileAsDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function renderPageTabs() {
+        pageTabs.innerHTML = "";
+        state.pages.forEach((pg, idx) => {
+          const pill = document.createElement("button");
+          pill.type = "button";
+          pill.className = "page-pill" + (idx === state.activePageIndex ? " active" : "");
+          pill.innerHTML = `
+            <span>${idx + 1}. ${escapeHtml(pg.title)}</span>
+            <span class="page-pill-remove" data-remove-idx="${idx}" title="このページを削除">×</span>
+          `;
+          pill.addEventListener("click", (e) => {
+            const rem = e.target.closest("[data-remove-idx]");
+            if (rem) {
+              e.stopPropagation();
+              removePageAt(Number(rem.dataset.removeIdx));
+              return;
+            }
+            state.activePageIndex = idx;
+            syncRightSidebarFromPage();
+            renderPageTabs();
+            renderCorrectionsList();
+            renderCanvas();
+          });
+          pageTabs.appendChild(pill);
+        });
+      }
+
+      function removePageAt(idx) {
+        state.pages.splice(idx, 1);
+        if (state.pages.length === 0) {
+          state.activePageIndex = 0;
+          canvasWrapper.classList.remove("visible");
+          dropzoneCard.style.display = "flex";
+          updateAiButtonState();
+          updateActionButtons();
+          renderCorrectionsList();
+          return;
+        }
+        if (state.activePageIndex >= state.pages.length) {
+          state.activePageIndex = state.pages.length - 1;
+        }
+        syncRightSidebarFromPage();
+        renderPageTabs();
+        renderCorrectionsList();
+        renderCanvas();
+      }
+
+      function syncRightSidebarFromPage() {
+        const pg = getActivePage();
+        if (!pg) return;
+        summaryTextArea.value = pg.summaryText || "";
+        stampGrid.querySelectorAll(".stamp-option").forEach((opt) => {
+          opt.classList.toggle("active", opt.dataset.stamp === pg.stamp);
+        });
+      }
 
       // Left sidebar controls
       directionSeg.addEventListener("click", (e) => {
@@ -1491,34 +1741,40 @@
       stampGrid.addEventListener("click", (e) => {
         const opt = e.target.closest(".stamp-option");
         if (!opt) return;
+        const pg = getActivePage();
+        if (!pg) return;
         stampGrid.querySelectorAll(".stamp-option").forEach((o) => o.classList.remove("active"));
         opt.classList.add("active");
-        state.stamp = opt.dataset.stamp;
+        pg.stamp = opt.dataset.stamp;
         renderCanvas();
       });
 
       applySummaryBtn.addEventListener("click", () => {
-        state.summaryText = summaryTextArea.value.trim();
+        const pg = getActivePage();
+        if (!pg) return;
+        pg.summaryText = summaryTextArea.value.trim();
         renderCanvas();
-        showToast("総評をキャンバスに反映しました");
+        showToast("総評を現在のページに反映しました");
       });
 
       // Corrections list rendering
       function renderCorrectionsList() {
-        correctionCountPill.textContent = String(state.corrections.length);
+        const pg = getActivePage();
+        const list = pg ? pg.corrections : [];
+        const selectedId = pg ? pg.selectedId : null;
+
+        correctionCountPill.textContent = String(list.length);
         correctionsContainer.innerHTML = "";
 
-        if (state.corrections.length === 0) {
+        if (list.length === 0) {
           emptyCorrectionsView.style.display = "flex";
           return;
         }
         emptyCorrectionsView.style.display = "none";
 
-        state.corrections.forEach((item, idx) => {
+        list.forEach((item, idx) => {
           const card = document.createElement("div");
-          card.className = "correction-card" + (item.id === state.selectedId ? " selected" : "");
-          card.dataset.id = item.id;
-
+          card.className = "correction-card" + (item.id === selectedId ? " selected" : "");
           const numLabel = `①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮`[idx] || `(${idx + 1})`;
 
           card.innerHTML = `
@@ -1542,24 +1798,23 @@
 
           card.addEventListener("click", (e) => {
             if (e.target.closest("[data-del]")) return;
-            state.selectedId = item.id;
+            pg.selectedId = item.id;
             renderCorrectionsList();
             renderCanvas();
           });
 
           card.querySelectorAll("input[data-field]").forEach((inp) => {
             inp.addEventListener("input", (e) => {
-              const field = e.target.dataset.field;
-              item[field] = e.target.value;
+              item[e.target.dataset.field] = e.target.value;
               renderCanvas();
             });
           });
 
           card.querySelector("[data-del]").addEventListener("click", (e) => {
             e.stopPropagation();
-            state.corrections = state.corrections.filter((c) => c.id !== item.id);
-            if (state.selectedId === item.id) {
-              state.selectedId = state.corrections[0] ? state.corrections[0].id : null;
+            pg.corrections = pg.corrections.filter((c) => c.id !== item.id);
+            if (pg.selectedId === item.id) {
+              pg.selectedId = pg.corrections[0] ? pg.corrections[0].id : null;
             }
             renderCorrectionsList();
             renderCanvas();
@@ -1577,28 +1832,30 @@
           .replaceAll('"', "&quot;");
       }
 
-      // Canvas layout & rendering
-      function getCanvasMetrics() {
-        const imgW = state.image ? state.image.width : 760;
-        const imgH = state.image ? state.image.height : 980;
-        const padLeft = state.autoMargin ? 150 : 36;
-        const padRight = state.autoMargin ? 80 : 36;
-        const padTop = state.autoMargin ? 48 : 32;
+      // Canvas layout & rendering (原稿の左右上下に余白を確保し、原稿内に赤下線＋余白に修正案を描画)
+      function getCanvasMetricsForImage(img) {
+        const imgW = img ? img.width : 760;
+        const imgH = img ? img.height : 980;
+        const marginSide = state.autoMargin ? Math.max(140, Math.round(imgW * 0.2)) : 36;
+        const padTop = state.autoMargin ? 52 : 32;
         const padBottom = state.showSummary ? 185 : 44;
 
         return {
-          imgX: padLeft,
+          imgX: marginSide,
           imgY: padTop,
           imgW,
           imgH,
-          totalW: padLeft + imgW + padRight,
+          marginSide,
+          totalW: marginSide + imgW + marginSide,
           totalH: padTop + imgH + padBottom
         };
       }
 
       function renderCanvas() {
-        if (!state.image) return;
-        const m = getCanvasMetrics();
+        const pg = getActivePage();
+        if (!pg || !pg.image) return;
+
+        const m = getCanvasMetricsForImage(pg.image);
         canvas.width = m.totalW;
         canvas.height = m.totalH;
 
@@ -1606,42 +1863,53 @@
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // Draw作文 image
-        ctx.drawImage(state.image, m.imgX, m.imgY, m.imgW, m.imgH);
+        // 1. 原稿スキャン画像を中央（余白の内側）に描画
+        ctx.drawImage(pg.image, m.imgX, m.imgY, m.imgW, m.imgH);
 
-        const activeDir = state.orientation === "auto" ? state.detectedOrientation : state.orientation;
+        // 原稿枠のうっすらした境界線（余白が分かりやすいように）
+        if (state.autoMargin) {
+          ctx.save();
+          ctx.strokeStyle = "rgba(180, 170, 155, 0.35)";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(m.imgX, m.imgY, m.imgW, m.imgH);
+          ctx.restore();
+        }
 
-        // Draw corrections
-        state.corrections.forEach((c, index) => {
-          const isSelected = c.id === state.selectedId;
+        const activeDir = state.orientation === "auto" ? pg.detectedOrientation : state.orientation;
+        canvasInfoText.textContent = `${pg.title}（${pg.image.width}×${pg.image.height}px｜${activeDir === "vertical" ? "縦書き" : "横書き"}）`;
+
+        // 2. 各修正箇所の赤下線・引き出し線・余白修正案を描画
+        pg.corrections.forEach((c, index) => {
+          const isSelected = c.id === pg.selectedId;
           const badgeChar = `①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮`[index] || String(index + 1);
 
-          // Red underline
           ctx.save();
           ctx.strokeStyle = state.penColor;
-          ctx.lineWidth = isSelected ? 4.2 : 3.2;
+          ctx.lineWidth = isSelected ? 4.4 : 3.4;
           ctx.lineCap = "round";
+
+          // 赤下線
           ctx.beginPath();
           ctx.moveTo(c.x1, c.y1);
           ctx.lineTo(c.x2, c.y2);
           ctx.stroke();
 
-          // Leader line from underline midpoint to note
+          // 引き出し線
           if (state.showLeader && c.suggestion) {
             const midX = (c.x1 + c.x2) / 2;
             const midY = (c.y1 + c.y2) / 2;
             ctx.save();
             ctx.setLineDash([4, 4]);
-            ctx.lineWidth = 1.4;
-            ctx.globalAlpha = 0.7;
+            ctx.lineWidth = 1.5;
+            ctx.globalAlpha = 0.75;
             ctx.beginPath();
             ctx.moveTo(midX, midY);
-            ctx.lineTo(c.noteX, c.noteY);
+            ctx.lineTo(c.noteX, c.noteY + 8);
             ctx.stroke();
             ctx.restore();
           }
 
-          // Number badge
+          // 番号バッジ
           if (state.showNumber) {
             const bx = c.x1 - 12;
             const by = c.y1 - 12;
@@ -1657,7 +1925,7 @@
             ctx.fillText(badgeChar, bx, by + 0.5);
           }
 
-          // Suggestion text in margin
+          // 余白の修正案テキスト
           if (c.suggestion) {
             ctx.fillStyle = state.penColor;
             ctx.font = "bold 16px 'Yu Gothic', 'Meiryo', sans-serif";
@@ -1665,7 +1933,6 @@
             ctx.textBaseline = "top";
 
             if (activeDir === "vertical") {
-              // 縦書きの余白修正は縦組み表示
               const chars = Array.from(c.suggestion);
               chars.forEach((ch, chIdx) => {
                 ctx.fillText(ch, c.noteX, c.noteY + chIdx * 19);
@@ -1675,7 +1942,7 @@
             }
           }
 
-          // Selection handles
+          // 選択時の端点ハンドル
           if (isSelected) {
             ctx.fillStyle = "#ffffff";
             ctx.strokeStyle = state.penColor;
@@ -1694,7 +1961,7 @@
           ctx.restore();
         });
 
-        // Summary box at bottom
+        // 3. 下部総評＆スタンプ枠
         if (state.showSummary) {
           const boxX = m.imgX;
           const boxY = m.imgY + m.imgH + 18;
@@ -1709,7 +1976,6 @@
           ctx.fill();
           ctx.stroke();
 
-          // Stamp badge on right
           ctx.save();
           ctx.translate(boxX + boxW - 115, boxY + 46);
           ctx.rotate(-0.06);
@@ -1721,7 +1987,7 @@
           ctx.font = "bold 14px 'Yu Gothic', 'Meiryo', sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(state.stamp || "よくできました！", 0, 1);
+          ctx.fillText(pg.stamp || "よくできました！", 0, 1);
           ctx.restore();
 
           ctx.fillStyle = state.penColor;
@@ -1732,7 +1998,7 @@
 
           ctx.fillStyle = "#2b2623";
           ctx.font = "14px 'Yu Gothic', 'Meiryo', sans-serif";
-          wrapCanvasText(ctx, state.summaryText || "", boxX + 18, boxY + 40, boxW - 235, 22);
+          wrapCanvasText(ctx, pg.summaryText || "", boxX + 18, boxY + 40, boxW - 235, 22);
           ctx.restore();
         }
       }
@@ -1770,7 +2036,7 @@
         }
       }
 
-      // Pointer interaction on canvas
+      // Pointer interaction
       function getCanvasPoint(evt) {
         const rect = canvas.getBoundingClientRect();
         const scaleX = canvas.width / rect.width;
@@ -1790,11 +2056,14 @@
       }
 
       canvas.addEventListener("pointerdown", (e) => {
-        if (!state.image) return;
+        const pg = getActivePage();
+        if (!pg || !pg.image) return;
         const pt = getCanvasPoint(e);
+        const m = getCanvasMetricsForImage(pg.image);
         canvas.setPointerCapture(e.pointerId);
 
         if (state.tool === "add") {
+          const activeDir = state.orientation === "auto" ? pg.detectedOrientation : state.orientation;
           const newItem = {
             id: crypto.randomUUID(),
             original: "要確認箇所",
@@ -1802,13 +2071,13 @@
             reason: "手動で追加した赤線です。",
             x1: pt.x,
             y1: pt.y,
-            x2: pt.x,
-            y2: pt.y + 40,
-            noteX: Math.max(20, pt.x - 42),
+            x2: activeDir === "vertical" ? pt.x : pt.x + 90,
+            y2: activeDir === "vertical" ? pt.y + 60 : pt.y,
+            noteX: activeDir === "vertical" ? Math.max(16, m.imgX - 135) : m.imgX + m.imgW + 14,
             noteY: pt.y
           };
-          state.corrections.push(newItem);
-          state.selectedId = newItem.id;
+          pg.corrections.push(newItem);
+          pg.selectedId = newItem.id;
           state.dragging = { type: "createLine", id: newItem.id };
           canvas.classList.add("dragging");
           renderCorrectionsList();
@@ -1816,9 +2085,8 @@
           return;
         }
 
-        // Check selected handles first
-        if (state.selectedId) {
-          const sel = state.corrections.find((c) => c.id === state.selectedId);
+        if (pg.selectedId) {
+          const sel = pg.corrections.find((c) => c.id === pg.selectedId);
           if (sel) {
             if (Math.hypot(pt.x - sel.x1, pt.y - sel.y1) <= 12) {
               state.dragging = { type: "startHandle", id: sel.id };
@@ -1833,11 +2101,10 @@
           }
         }
 
-        // Check note box or red line hit
-        for (let i = state.corrections.length - 1; i >= 0; i--) {
-          const c = state.corrections[i];
-          if (Math.abs(pt.x - c.noteX) <= 36 && Math.abs(pt.y - c.noteY) <= 36) {
-            state.selectedId = c.id;
+        for (let i = pg.corrections.length - 1; i >= 0; i--) {
+          const c = pg.corrections[i];
+          if (Math.abs(pt.x - c.noteX) <= 44 && Math.abs(pt.y - c.noteY) <= 44) {
+            pg.selectedId = c.id;
             state.dragging = {
               type: "note",
               id: c.id,
@@ -1853,7 +2120,7 @@
           }
 
           if (distToSegment(pt.x, pt.y, c.x1, c.y1, c.x2, c.y2) <= 12) {
-            state.selectedId = c.id;
+            pg.selectedId = c.id;
             state.dragging = {
               type: "moveLine",
               id: c.id,
@@ -1873,15 +2140,16 @@
           }
         }
 
-        state.selectedId = null;
+        pg.selectedId = null;
         renderCorrectionsList();
         renderCanvas();
       });
 
       canvas.addEventListener("pointermove", (e) => {
-        if (!state.dragging) return;
+        const pg = getActivePage();
+        if (!state.dragging || !pg) return;
         const pt = getCanvasPoint(e);
-        const item = state.corrections.find((c) => c.id === state.dragging.id);
+        const item = pg.corrections.find((c) => c.id === state.dragging.id);
         if (!item) return;
 
         if (state.dragging.type === "createLine" || state.dragging.type === "endHandle") {
@@ -1912,9 +2180,7 @@
         const wasCreate = state.dragging.type === "createLine";
         state.dragging = null;
         canvas.classList.remove("dragging");
-        if (wasCreate) {
-          setTool("select");
-        }
+        if (wasCreate) setTool("select");
         try {
           canvas.releasePointerCapture(e.pointerId);
         } catch (_err) {}
@@ -1922,7 +2188,8 @@
 
       // AI Auto-Correction via GAS Web App POST
       runAiBtn.addEventListener("click", async () => {
-        if (!state.image || state.isAiLoading) return;
+        const pg = getActivePage();
+        if (!pg || !pg.image || state.isAiLoading) return;
         if (!state.gasUrl) {
           showToast("先に右上の「GAS接続設定」からWebアプリURLを設定してください");
           gasUrlInput.value = "";
@@ -1934,14 +2201,15 @@
         updateAiButtonState();
 
         try {
-          const base64Data = await getCurrentImageBase64();
+          const commaIdx = pg.dataUrl.indexOf(",");
+          const base64Data = commaIdx >= 0 ? pg.dataUrl.slice(commaIdx + 1) : pg.dataUrl;
+
           const response = await fetch(state.gasUrl, {
             method: "POST",
-            // プリフライト回避のため text/plain でJSON文字列を送信
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify({
               base64Data,
-              mimeType: state.imageMimeType || "image/png",
+              mimeType: pg.mimeType || "image/png",
               direction: state.orientation,
               level: state.level
             })
@@ -1952,8 +2220,8 @@
             throw new Error((result && result.error) || `HTTP ${response.status}`);
           }
 
-          applyAiCorrectionPayload(result);
-          showToast("AI自動添削が完了しました。必要に応じて赤線を微調整してください");
+          applyAiCorrectionPayloadToPage(pg, result);
+          showToast(`「${pg.title}」のAI添削を反映しました`);
         } catch (err) {
           console.error(err);
           showToast("AI添削エラー: " + (err && err.message ? err.message : String(err)));
@@ -1963,43 +2231,21 @@
         }
       });
 
-      function getCurrentImageBase64() {
-        return new Promise((resolve, reject) => {
-          if (state.imageFile) {
-            const reader = new FileReader();
-            reader.onload = () => {
-              const raw = String(reader.result || "");
-              const idx = raw.indexOf(",");
-              resolve(idx >= 0 ? raw.slice(idx + 1) : raw);
-            };
-            reader.onerror = reject;
-            reader.readAsDataURL(state.imageFile);
-            return;
-          }
-          // Fallback for sample images
-          const off = document.createElement("canvas");
-          off.width = state.image.width;
-          off.height = state.image.height;
-          off.getContext("2d").drawImage(state.image, 0, 0);
-          const dataUrl = off.toDataURL("image/png");
-          resolve(dataUrl.slice(dataUrl.indexOf(",") + 1));
-        });
-      }
-
-      function applyAiCorrectionPayload(payload) {
-        const m = getCanvasMetrics();
+      function applyAiCorrectionPayloadToPage(pg, payload) {
+        const m = getCanvasMetricsForImage(pg.image);
         const detected = payload.detectedOrientation === "horizontal" ? "horizontal" : "vertical";
-        state.detectedOrientation = detected;
+        pg.detectedOrientation = detected;
         const effectiveDir = state.orientation === "auto" ? detected : state.orientation;
 
         const rawItems = Array.isArray(payload.corrections) ? payload.corrections : [];
-        state.corrections = rawItems.map((item) => {
+        pg.corrections = rawItems.map((item, idx) => {
           const box = item.box || {};
-          const ymin = clamp01(typeof box.ymin === "number" ? box.ymin : 0.2);
-          const xmin = clamp01(typeof box.xmin === "number" ? box.xmin : 0.2);
-          const ymax = clamp01(typeof box.ymax === "number" ? box.ymax : 0.3);
-          const xmax = clamp01(typeof box.xmax === "number" ? box.xmax : 0.5);
+          const ymin = clamp01(typeof box.ymin === "number" ? box.ymin : 0.18 + idx * 0.12);
+          const xmin = clamp01(typeof box.xmin === "number" ? box.xmin : 0.25);
+          const ymax = clamp01(typeof box.ymax === "number" ? box.ymax : ymin + 0.08);
+          const xmax = clamp01(typeof box.xmax === "number" ? box.xmax : xmin + 0.25);
 
+          // 原稿スキャン画像内のピクセル位置へ変換
           const left = m.imgX + xmin * m.imgW;
           const right = m.imgX + xmax * m.imgW;
           const top = m.imgY + ymin * m.imgH;
@@ -2007,21 +2253,23 @@
 
           let x1, y1, x2, y2, noteX, noteY;
           if (effectiveDir === "vertical") {
-            const lineX = right + 5;
+            // 縦書き：文字の右脇に縦の赤下線、左余白に修正案
+            const lineX = Math.min(m.imgX + m.imgW - 4, right + 4);
             x1 = lineX;
             y1 = top;
             x2 = lineX;
-            y2 = bottom;
-            noteX = Math.max(16, m.imgX - 125);
+            y2 = Math.max(top + 20, bottom);
+            noteX = Math.max(14, m.imgX - Math.min(135, m.marginSide - 12));
             noteY = top;
           } else {
-            const lineY = bottom + 5;
+            // 横書き：文字の下に横の赤下線、右余白（または直下）に修正案
+            const lineY = Math.min(m.imgY + m.imgH - 4, bottom + 3);
             x1 = left;
             y1 = lineY;
-            x2 = right;
+            x2 = Math.max(left + 24, right);
             y2 = lineY;
-            noteX = left;
-            noteY = lineY + 8;
+            noteX = state.autoMargin ? m.imgX + m.imgW + 14 : left;
+            noteY = state.autoMargin ? top : lineY + 8;
           }
 
           return {
@@ -2038,20 +2286,16 @@
           };
         });
 
-        state.selectedId = state.corrections[0] ? state.corrections[0].id : null;
+        pg.selectedId = pg.corrections[0] ? pg.corrections[0].id : null;
 
         if (payload.stamp) {
-          state.stamp = String(payload.stamp);
-          stampGrid.querySelectorAll(".stamp-option").forEach((opt) => {
-            opt.classList.toggle("active", opt.dataset.stamp === state.stamp);
-          });
+          pg.stamp = String(payload.stamp);
         }
-
         if (payload.overallComment) {
-          state.summaryText = String(payload.overallComment);
-          summaryTextArea.value = state.summaryText;
+          pg.summaryText = String(payload.overallComment);
         }
 
+        syncRightSidebarFromPage();
         renderCorrectionsList();
         renderCanvas();
       }
@@ -2060,22 +2304,35 @@
         return Math.max(0, Math.min(1, n));
       }
 
+      // Print all pages cleanly
+      printBtn.addEventListener("click", () => {
+        const pg = getActivePage();
+        if (!pg) return;
+        const prevSelected = pg.selectedId;
+        pg.selectedId = null;
+        renderCanvas();
+        window.print();
+        pg.selectedId = prevSelected;
+        renderCanvas();
+      });
+
       // Export PNG / JPG
       function exportImage(format) {
-        if (!state.image) return;
-        const prevSelected = state.selectedId;
-        state.selectedId = null;
+        const pg = getActivePage();
+        if (!pg) return;
+        const prevSelected = pg.selectedId;
+        pg.selectedId = null;
         renderCanvas();
 
         const mime = format === "jpeg" ? "image/jpeg" : "image/png";
         const ext = format === "jpeg" ? "jpg" : "png";
         const dataUrl = canvas.toDataURL(mime, 0.92);
 
-        state.selectedId = prevSelected;
+        pg.selectedId = prevSelected;
         renderCanvas();
 
         const link = document.createElement("a");
-        const baseName = (state.imageName || "sakubun").replace(/\.[^.]+$/, "");
+        const baseName = (pg.title || "sakubun").replace(/\.[^.]+$/, "").replace(/\s+/g, "_");
         link.download = `${baseName}_akapen.${ext}`;
         link.href = dataUrl;
         link.click();
@@ -2088,7 +2345,7 @@
       // Init
       updateGasBadge();
       updateAiButtonState();
-      updateExportButtons();
+      updateActionButtons();
       renderCorrectionsList();
     })();
   </script>
